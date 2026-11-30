@@ -26,4 +26,12 @@ func revealPath(p string, selectFile bool) error {
 	return exec.Command("xdg-open", p).Start()
 }
 
+func openDefault(url string) {
+	if os.Getenv("MM_NO_WINDOW") != "" {
+		fmt.Println("OPEN-LINK", url) // headless test runs: log instead of launching a browser
+		return
+	}
+	exec.Command("xdg-open", url).Start()
+}
+
 func fatal(msg string) { fmt.Fprintln(os.Stderr, msg) }

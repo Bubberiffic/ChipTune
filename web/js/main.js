@@ -1081,7 +1081,10 @@ async function aboutDialog() {
   let info = {};
   try { info = await api.info(); } catch (e) { /* */ }
   showModal(el('div', { style: 'width:560px' }, el('h2', {}, '\u266A CHIPTUNE'),
-    el('p', {}, 'A small chiptune music maker.'),
+    el('p', {}, 'An open-source music maker'),
+    el('p', {}, 'Supports FL sound fonts'),
+    el('p', {}, 'Created by: ', el('a', { href: 'https://www.youtube.com/@bubberiffic', class: 'extlink', title: 'https://www.youtube.com/@bubberiffic',
+      onclick: e => { e.preventDefault(); api.openLink('youtube').catch(err => status('Could not open the link: ' + err.message)); } }, 'Bubberiffic')),
     el('p', { class: 'lbl' }, 'Projects: ' + (info.projects || '?')),
     el('p', { class: 'lbl' }, 'Exports: ' + (info.exports || '?')),
     el('div', { class: 'btns' }, el('button', { onclick: closeModal }, 'OK'))));
@@ -1102,10 +1105,11 @@ async function welcomeDialog() {
 // ===================== preferences / skins =====================
 const SKIN_LIST = [
   { id: 'aero-pixel', name: 'FRUTIGER AERO (DEFAULT)', desc: 'Glossy glass and orbs in the classic black, white, yellow and orange.', sv: 'sv-pixel' },
-  { id: 'default', name: 'PIXEL (CLASSIC)', desc: 'The original flat black and white 8-bit pixel look.' },
   { id: 'aero', name: 'FRUTIGER AERO ORANGE', desc: 'Glossy glass panels in warm orange light.', sv: 'sv-orange' },
   { id: 'aero-green', name: 'FRUTIGER AERO DARK GREEN', desc: 'Dark emerald glass with glowing lime highlights.', sv: 'sv-green' },
   { id: 'aero-blue', name: 'FRUTIGER AERO BLUE', desc: 'Classic sky-blue glass, white panels, aqua buttons.', sv: 'sv-blue' },
+  { id: 'aero-lime', name: 'FRUTIGER AERO LIGHT GREEN', desc: 'Bright spring-green glass, white panels, grassy buttons.', sv: 'sv-lime' },
+  { id: 'default', name: 'PIXEL', desc: 'The original flat black and white 8-bit pixel look.' },
 ];
 app.prefs = { skin: 'aero-pixel' };
 function applySkin(id) {
@@ -1114,6 +1118,7 @@ function applySkin(id) {
   document.body.classList.toggle('aero', id.startsWith('aero'));
   document.body.classList.toggle('aero-green', id === 'aero-green');
   document.body.classList.toggle('aero-blue', id === 'aero-blue');
+  document.body.classList.toggle('aero-lime', id === 'aero-lime');
   document.body.classList.toggle('aero-pixel', id === 'aero-pixel');
   setCanvasSkin(id);
   pianoRoll.resize(); playlist.resize();
@@ -1186,14 +1191,14 @@ function openMenu(btn) {
   dd.classList.remove('hidden'); dd._btn = btn;
   document.querySelectorAll('.menu').forEach(m => m.classList.toggle('open', m === btn));
 }
-// ---- CHANGE INST: move (or copy) notes to another channel without redrawing them
+// ---- CHANGE INSTRUMENT: move (or copy) notes to another channel without redrawing them
 function sendNotesMenu(btn) {
   const dd = $('#dropdown');
   if (!dd.classList.contains('hidden') && dd._btn === btn) { closeMenu(); return; }
   const src = app.selChannel(), pat = app.curPattern();
   if (!src || !pat) return;
   const others = app.project.channels.filter(c => c.id !== src.id);
-  if (!others.length) { status('Add another channel first (+ ADD), then CHANGE INST can hand these notes to it.'); return; }
+  if (!others.length) { status('Add another channel first (+ ADD), then CHANGE INSTRUMENT can hand these notes to it.'); return; }
   const count = pianoRoll.sel.size || (pat.notes[src.id] || []).length;
   dd.innerHTML = '';
   dd.append(el('div', { class: 'hdr' }, `${count} NOTE${count === 1 ? '' : 'S'} ${pianoRoll.sel.size ? '(SELECTED)' : '(WHOLE CHANNEL)'} \u2192`));

@@ -60,6 +60,19 @@ export const SKINS = {
     colors: ['#ff5a4a', '#ffe14a', '#ffa040', '#5ae0ff', '#6aa0ff', '#e07aff', '#7dff8a', '#e8f5e8'],
   },
 };
+SKINS['aero-lime'] = {
+  font: '600 13px "Segoe UI", Tahoma, sans-serif', fontSm: '600 10px "Segoe UI", Tahoma, sans-serif', gloss: true,
+  bg: '#f7fff2', rowW: '#f7fff2', rowB: '#e9f8e0', rowLine: '#d4ecc8', rowLineC: '#9fd08c', outside: 'rgba(20,80,10,0.07)',
+  barLine: '#5cb048', beatLine: '#bfe2b0', stepLine: '#e2f2d8', patEnd: '#24a02e', ghost: 'rgba(30,110,20,0.14)',
+  selFill: '#ffffff', selStroke: '#1d8a26', noteShade: '#000', noteText: '#10300f', play: '#ff7a00',
+  rulerBg: 'rgba(0,0,0,0)', rule: '#88c874', rulerText: '#143d18', rulerDim: '#8ab27c', keyW: '#ffffff', keyB: '#1d3a18', keyBTip: '#3a6232',
+  keyHeld: '#8ee070', keyLine: '#d2e8c8', keyText: '#4a7a40', stepMark: '#24a02e', dim: '#5f8a54',
+  plRowA: '#f7fff2', plRowB: '#ecf8e4', plRowLine: '#d4ecc8', plBar: '#8ccc78', plBarDim: '#dcefd2',
+  headBg: 'rgba(0,0,0,0)', headLine: '#d4ecc8', headText: '#4a7a40', accent: '#24a02e', songStart: '#ff7a00', curClip: '#10300f', clipAlpha: 0.35,
+  scopeBg: '#f2fbec', scopeFg: '#24a02e', waveBg: '#f7fff2', waveMid: '#d4ecc8', colors: AERO_COLORS,
+  scaleOut: 'rgba(20,70,10,0.10)', scaleRoot: 'rgba(36,160,46,0.14)', scaleIn: false,
+  sbTrack: '#f7fff2', sbA: '#e6ffd8', sbB: '#8ede72', sbBorder: '#5cb048', sbBorderW: 1, sbHover: null, sbRadius: 6,
+};
 // Frutiger Aero shapes and gloss, but the pixel skin's black/white/yellow/orange colours.
 SKINS['aero-pixel'] = { ...SKINS.default, font: '600 13px "Segoe UI", Tahoma, sans-serif', fontSm: '600 10px "Segoe UI", Tahoma, sans-serif',
   gloss: true, glossAlpha: 0.22, rulerBg: 'rgba(0,0,0,0)', headBg: 'rgba(0,0,0,0)', rule: '#555', clipAlpha: 0.26,
@@ -72,6 +85,7 @@ function gloss(g, x, y, w, h) {
   g.fillStyle = `rgba(255,255,255,${T.glossAlpha ?? 0.45})`; g.fillRect(x, y, w, Math.max(1, Math.floor(h / 2)));
   g.strokeStyle = 'rgba(80,30,0,0.45)'; g.lineWidth = 1; g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
 }
+const lum = hex => { let h = hex.slice(1); if (h.length === 3) h = [...h].map(c => c + c).join(''); const n = parseInt(h, 16); return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255); };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 class CanvasView {
@@ -157,9 +171,12 @@ class CanvasView {
       if (t.span <= 0) continue; // everything fits: no thumb
       const [x, y, w, h] = ax === 'h' ? [b.x + t.start, b.y, t.len, b.h] : [b.x, b.y + t.start, b.w, t.len];
       const bw = T.sbBorderW ?? 1, hot = T.sbHover && (this.sbHot === ax || (this.sbDrag && this.sbDrag.ax === ax));
-      // the CSS thumb is a left-to-right gradient with a border drawn inside its box
-      const gr = g.createLinearGradient(x, 0, x + w, 0);
-      gr.addColorStop(0, T.sbA || '#000'); gr.addColorStop(1, T.sbB || T.sbA || '#000');
+      // same colours as the CSS thumbs: left to right on vertical bars; on horizontal bars
+      // top to bottom with the lighter colour on top and the darker one at the bottom
+      const a = T.sbA || '#000', z = T.sbB || a;
+      let gr;
+      if (ax === 'v') { gr = g.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, a); gr.addColorStop(1, z); }
+      else { const [lt, dk] = lum(a) >= lum(z) ? [a, z] : [z, a]; gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, lt); gr.addColorStop(1, dk); }
       const r = Math.min(T.sbRadius || 0, w / 2, h / 2);
       g.beginPath();
       if (r > 0 && g.roundRect) g.roundRect(x + bw / 2, y + bw / 2, w - bw, h - bw, r); else g.rect(x + bw / 2, y + bw / 2, w - bw, h - bw);

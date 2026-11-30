@@ -42,7 +42,8 @@ input[type=range]:hover::-webkit-slider-thumb { background: var(--yel); }
 .seg { display: flex; }
 .seg button + button { border-left: none; }
 .big { font-size: 16px; width: 40px; height: 30px; }
-#playBtn.on { background: var(--red); border-color: var(--red); color: #000; }
+#playBtn.on { background: #4cff6a; border-color: #4cff6a; color: #000; } /* same flat green as the channel lights */
+#stopBtn:active { background: var(--red); border-color: var(--red); color: #000; }
 .field { display: flex; align-items: center; gap: 6px; color: var(--dim); }
 #scope { border: 2px solid #fff; image-rendering: pixelated; }
 #clock { font-size: 24px; color: var(--yel); min-width: 120px; text-align: right; margin-left: auto; }
@@ -202,7 +203,7 @@ body.aero, .sv-orange {
   --scrim: rgba(120,50,0,.25); --box: linear-gradient(180deg, rgba(255,255,255,.97), rgba(255,244,228,.94)); --box-border: #fff;
   --list-bg: #fff; --clock: #e05a00; --clock-shadow: 0 0 8px rgba(255,170,60,.85), 0 1px 0 #fff;
   --isec-bg: rgba(255,255,255,.5); --isec-border: rgba(220,150,80,.45);
-  --logo: linear-gradient(180deg, #ffa43f, #d94e00); --projname: #c25200; --scroll: linear-gradient(90deg, #ffe2bd, #ffb15a);
+  --logo: linear-gradient(180deg, #ffa43f, #d94e00); --projname: #c25200; --scroll: linear-gradient(90deg, #ffe2bd, #ffb15a); --scroll-h: linear-gradient(180deg, #ffe2bd, #ffb15a);
   --menubar: linear-gradient(180deg, rgba(255,255,255,.8), rgba(255,255,255,.35));
 }
 body.aero.aero-blue, .sv-blue {
@@ -225,7 +226,7 @@ body.aero.aero-blue, .sv-blue {
   --scrim: rgba(0,50,120,.25); --box: linear-gradient(180deg, rgba(255,255,255,.97), rgba(232,244,255,.94)); --box-border: #fff;
   --list-bg: #fff; --clock: #0a78d8; --clock-shadow: 0 0 8px rgba(80,170,255,.85), 0 1px 0 #fff;
   --isec-bg: rgba(255,255,255,.5); --isec-border: rgba(90,160,230,.45);
-  --logo: linear-gradient(180deg, #3fb0ff, #0a5fb8); --projname: #0a5fa8; --scroll: linear-gradient(90deg, #e0f2ff, #7cc4ff);
+  --logo: linear-gradient(180deg, #3fb0ff, #0a5fb8); --projname: #0a5fa8; --scroll: linear-gradient(90deg, #e0f2ff, #7cc4ff); --scroll-h: linear-gradient(180deg, #e0f2ff, #7cc4ff);
   --menubar: linear-gradient(180deg, rgba(255,255,255,.8), rgba(255,255,255,.35));
 }
 body.aero.aero-green, .sv-green {
@@ -248,7 +249,7 @@ body.aero.aero-green, .sv-green {
   --scrim: rgba(0,0,0,.45); --box: linear-gradient(180deg, rgba(30,86,48,.98), rgba(10,40,20,.96)); --box-border: rgba(160,255,180,.4);
   --list-bg: #0b2a15; --clock: #a8ff8a; --clock-shadow: 0 0 10px rgba(120,255,120,.75);
   --isec-bg: rgba(0,0,0,.2); --isec-border: rgba(140,230,160,.28);
-  --logo: linear-gradient(180deg, #d8ffc0, #4cd04a); --projname: #b8ff9a; --scroll: linear-gradient(90deg, #33804a, #5aa86c);
+  --logo: linear-gradient(180deg, #d8ffc0, #4cd04a); --projname: #b8ff9a; --scroll: linear-gradient(90deg, #33804a, #5aa86c); --scroll-h: linear-gradient(180deg, #5aa86c, #33804a);
   --menubar: linear-gradient(180deg, rgba(60,140,80,.55), rgba(10,44,22,.45));
 }
 body.aero.aero-pixel, .sv-pixel {
@@ -271,8 +272,32 @@ body.aero.aero-pixel, .sv-pixel {
   --scrim: rgba(0,0,0,.55); --box: linear-gradient(180deg, rgba(36,36,36,.98), rgba(6,6,6,.97)); --box-border: rgba(255,255,255,.45);
   --list-bg: #0a0a0a; --clock: #ffde00; --clock-shadow: 0 0 10px rgba(255,222,0,.55);
   --isec-bg: rgba(255,255,255,.04); --isec-border: rgba(255,255,255,.2);
-  --logo: linear-gradient(180deg, #ffffff, #ffde00); --projname: #ffde00; --scroll: linear-gradient(90deg, #3a3a3a, #666);
+  --logo: linear-gradient(180deg, #ffffff, #ffde00); --projname: #ffde00; --scroll: linear-gradient(90deg, #3a3a3a, #666); --scroll-h: linear-gradient(180deg, #666, #3a3a3a);
   --menubar: linear-gradient(180deg, rgba(255,255,255,.15), rgba(255,255,255,.03));
+}
+
+body.aero.aero-lime, .sv-lime {
+  --fg: #143d18; --dim: #4f7f46; --yel: #24a02e; --org: #24a02e; --red: #e0402a;
+  --sky: radial-gradient(ellipse 70% 45% at 50% -8%, rgba(255,255,255,.95), transparent 70%), radial-gradient(ellipse 120% 40% at 30% 112%, rgba(255,255,255,.6), transparent 60%), linear-gradient(180deg, #e4ffc8 0%, #a8ec7c 35%, #5cc63c 62%, #bdf29a 100%);
+  --sky-flat: #7ed458;
+  --glass1: rgba(255,255,255,.82); --glass2: rgba(240,255,232,.62); --glass-border: rgba(255,255,255,.95); --glass-hi: #fff;
+  --glass-shadow: rgba(30,100,10,.26); --glass-ring: rgba(110,210,60,.22);
+  --head1: rgba(255,255,255,.95); --head2: rgba(214,248,196,.55); --head-line: rgba(90,170,60,.35); --hd: #1d8a26;
+  --btn: linear-gradient(180deg, #fbfff8 0%, #e8fadc 48%, #c8efb0 52%, #e2f8d4 100%); --btn-border: #5cb048; --btn-text: #143d18; --btn-hi: #fff;
+  --btn-h: linear-gradient(180deg, #f8fff4 0%, #e4fad6 48%, #ade88c 52%, #d6f6c2 100%); --btn-h-border: #2fa83a; --glow: rgba(90,210,60,.7);
+  --on: linear-gradient(180deg, #b8f59a 0%, #6fd64a 48%, #3cb02a 52%, #7ee05a 100%); --on-border: #23801f; --on-text: #fff; --on-shadow: rgba(10,60,0,.55);
+  --in-bg: #fff; --in-border: #8ccc78; --in-shadow: rgba(30,100,10,.2);
+  --track: linear-gradient(180deg, #cbe8bc, #fff); --track-border: #8ccc78;
+  --thumb: radial-gradient(circle at 35% 30%, #fff 0 2px, #c4f5a8 3px, #3cb02a 70%, #23801f); --thumb-h: radial-gradient(circle at 35% 30%, #fff 0 2px, #dcffc8 3px, #5ccc44 70%, #2a9024);
+  --step: linear-gradient(180deg, #fff, #e6f6dc); --step-alt: linear-gradient(180deg, #f0fbe8, #d2ecc4); --step-border: #a6d494; --step-other: #9ccc88;
+  --step-on: radial-gradient(circle at 50% 25%, #fff 0 2px, #c8f8a8 4px, #48c034 60%, #23801f); --step-on-border: #23801f; --step-glow: rgba(80,210,50,.8); --step-play: #ff7a00;
+  --sel-row: rgba(90,210,60,.3); --sel-text: #1d8a26;
+  --menu-bg: rgba(250,255,246,.94); --menu-border: #a6d494; --hl: linear-gradient(180deg, #e8fadc, #b4ec94); --hl-text: #143d18; --menu-sep: #d6ecc8;
+  --scrim: rgba(20,80,0,.22); --box: linear-gradient(180deg, rgba(255,255,255,.97), rgba(238,252,228,.94)); --box-border: #fff;
+  --list-bg: #fff; --clock: #1d8a26; --clock-shadow: 0 0 8px rgba(110,220,70,.85), 0 1px 0 #fff;
+  --isec-bg: rgba(255,255,255,.5); --isec-border: rgba(100,180,70,.45);
+  --logo: linear-gradient(180deg, #7ee05a, #1d8a26); --projname: #1d8a26; --scroll: linear-gradient(90deg, #e6ffd8, #8ede72); --scroll-h: linear-gradient(180deg, #e6ffd8, #8ede72);
+  --menubar: linear-gradient(180deg, rgba(255,255,255,.8), rgba(255,255,255,.35));
 }
 
 html:has(body.aero) { background: var(--sky-flat); }
@@ -359,12 +384,13 @@ body.aero .skinname { color: var(--hd); }
 body.aero ::-webkit-scrollbar { background: transparent; width: 12px; height: 12px; }
 body.aero ::-webkit-scrollbar-thumb { background: var(--scroll); border: 1px solid var(--btn-border); border-radius: 6px; }
 body.aero #barPager::-webkit-scrollbar { background: transparent; height: 9px; }
-body.aero #barPager::-webkit-scrollbar-thumb { background: var(--scroll); border: 1px solid var(--btn-border); border-radius: 5px; }
-/* Black Aero: green Play like the other Aero skins, Stop flashes red while held */
+body.aero ::-webkit-scrollbar-thumb:horizontal { background: var(--scroll-h, var(--scroll)); }
+body.aero #barPager::-webkit-scrollbar-thumb { background: var(--scroll-h, var(--scroll)); border: 1px solid var(--btn-border); border-radius: 5px; }
+/* Black Aero: green Play like the other Aero skins. Every skin: Stop shows red while held */
 body.aero.aero-pixel #playBtn:hover, body.aero.aero-pixel #playBtn.on {
   color: #fff; border-color: #2d8a00; text-shadow: 0 1px 1px rgba(0,0,0,.5); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 0 8px rgba(110,214,60,.6);
   background: linear-gradient(180deg, #c8ffa0 0%, #6fd63c 48%, #3cb000 52%, #7ee04a 100%); }
-body.aero.aero-pixel #stopBtn:active {
+body.aero #stopBtn:active {
   color: #fff; border-color: #8a1008; text-shadow: 0 1px 1px rgba(0,0,0,.5); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 0 8px rgba(255,74,58,.6);
   background: linear-gradient(180deg, #ffb0a8 0%, #ff4a3a 48%, #e01e10 52%, #ff5a4a 100%); }
 @media (max-width: 1560px) { body.aero .logo { font-size: 17px; } body.aero .tab { font-size: 13px; padding: 4px 14px; } }
@@ -378,3 +404,7 @@ body.aero.aero-pixel #stopBtn:active {
 .skinprev-aero .sp-steps i.on { border-color: var(--step-on-border); background: var(--step-on); }
 .sampwave { display: block; width: 100%; max-width: 620px; height: 84px; border: 2px solid #fff; cursor: ew-resize; }
 body.aero .sampwave { border: 1px solid var(--in-border); border-radius: 6px; }
+
+a.extlink { color: var(--yel); text-decoration: underline; cursor: pointer; }
+a.extlink:hover { color: var(--org); }
+body.aero a.extlink { color: var(--hd); }

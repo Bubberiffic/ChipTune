@@ -207,6 +207,21 @@ func handleExport(w http.ResponseWriter, r *http.Request) {
 	jsonOut(w, map[string]string{"path": path})
 }
 
+// Links the UI may open in the user's default browser. Fixed list: the page can't ask for any other URL.
+var outsideLinks = map[string]string{
+	"youtube": "https://www.youtube.com/@bubberiffic",
+}
+
+func handleLink(w http.ResponseWriter, r *http.Request) {
+	u, ok := outsideLinks[r.URL.Query().Get("to")]
+	if !ok {
+		http.Error(w, "unknown link", 400)
+		return
+	}
+	openDefault(u)
+	jsonOut(w, map[string]bool{"ok": true})
+}
+
 func handleReveal(w http.ResponseWriter, r *http.Request) {
 	dir := projectsDir
 	switch r.URL.Query().Get("what") {
@@ -464,6 +479,7 @@ func main() {
 	mux.HandleFunc("/api/project", authed(handleProject))
 	mux.HandleFunc("/api/export", authed(handleExport))
 	mux.HandleFunc("/api/reveal", authed(handleReveal))
+	mux.HandleFunc("/api/link", authed(handleLink))
 	mux.HandleFunc("/api/heartbeat", authed(handleBeat))
 	mux.HandleFunc("/api/bye", authed(handleBye))
 	mux.HandleFunc("/api/settings", authed(handleSettings))

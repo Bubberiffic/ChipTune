@@ -17,6 +17,7 @@ export const api = {
   async load(name) { return call('GET', '/api/project?name=' + encodeURIComponent(name)); },
   async save(name, data) { return call('POST', '/api/project?name=' + encodeURIComponent(name), JSON.stringify(data), 'application/json'); },
   async exportWav(name, blob) { return call('POST', '/api/export?name=' + encodeURIComponent(name), blob, 'audio/wav'); },
+  async openLink(to) { return call('POST', '/api/link?to=' + encodeURIComponent(to)); },
   async reveal(what, name) { return call('POST', '/api/reveal?what=' + what + (name ? '&name=' + encodeURIComponent(name) : '')); },
   async getSettings() { return call('GET', '/api/settings'); },
   async saveSettings(s) { return call('POST', '/api/settings', JSON.stringify(s), 'application/json'); },
