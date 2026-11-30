@@ -1,0 +1,91 @@
+CHIPTUNE  -  a small chiptune music maker
+==========================================
+
+RUN IT
+  Double-click ChipTune.exe. It opens in its own window. Closing the window quits the program.
+  (It uses the Microsoft Edge engine that ships with Windows, so nothing needs installing.
+  It runs offline, and all your files stay on this PC.)
+
+  If Windows shows "Windows protected your PC", click "More info" and then "Run anyway".
+  The program is unsigned, which is normal for home-made programs.
+
+WHERE YOUR FILES GO (created next to ChipTune.exe)
+  Projects\          your songs (.chiptune; older .mmproj files open too). Ctrl+S saves here.
+  Projects\backups\  the previous version of each song, kept every time you save
+  Exports\           rendered .wav files (FILE > EXPORT WAV, or Ctrl+E)
+  Samples\           audio files you import to play as instruments
+  Soundfonts\        .sf2 / .dls soundfonts you import
+  Unsaved work is also autosaved every 90 seconds as Projects\_autosave.chiptune.
+  settings.json      your preferences (for example, the chosen skin)
+
+HOW IT WORKS (like FL Studio, but simpler)
+  CHANNEL RACK   One row per instrument. Click or drag the 16 step buttons to program drums.
+                 The green LED mutes the channel (right-click it to solo). Double-click a name to rename it.
+  PIANO ROLL     Shows notes for the selected channel in the current pattern.
+                 Click to add a note, drag to move it, drag its right edge to resize it, and right-click to delete it.
+                 Ctrl+drag selects a box. Arrow keys move or transpose (hold Shift for an octave).
+                 Ctrl+C then Ctrl+V pastes right after the copied notes. Use the bottom lane for velocity.
+  PATTERNS       Short loops (1-16 bars). + NEW, CLONE, RENAME and BARS are in the pattern bar.
+  PLAYLIST       Arrange patterns into a song. Click to place the current pattern, drag to move it,
+                 right-click to remove it, and double-click to edit it. Click the ruler to choose where SONG playback starts.
+  PAT / SONG     PAT loops the current pattern, and SONG plays the playlist.
+  INSTRUMENT     Pick a preset, or build your own sound from OSC 1/2, the envelope, the filter,
+                 vibrato, pitch sweep, arpeggio and effects. Double-click any slider to reset it.
+                 TUNE shifts an instrument by cents. SWEEP IF > makes the pitch sweep happen only on
+                 notes at least that long. LINEAR SWEEP glides at a steady rate.
+
+SOUNDS
+  8-BIT BASICS   12.5% / 25% / 50% pulse waves, the NES 4-bit triangle, a drawable 32-step wavetable, and chip arpeggios
+  CHIP DRUMS     NES-style LFSR noise (white and "metal"), plus pitch-swept triangle kicks and toms
+  THRONE ROOM    Slow and echoey: lonely lead, music box, flower pad, organ, tremolo strings,
+                 soft piano, choir, heartbeat kick and church bell
+  BATTLE KING    Driven and dramatic: fury lead, crunch guitar, power chords, royal brass,
+                 timpani, orchestra hit and battle drums
+  FROM YOUR SAMPLE  Sample Pulse Lead is matched to Samples\Instrument_Sample.mp3: a 12.5% pulse tuned
+                 +25 cents; long notes slide up into pitch and then get a 5 Hz vibrato, short notes stay
+                 clean (open Projects\Pulse Lead Demo to hear it). Also matched to Audio_Sample.mp3:
+                 Slide Lead, Chord Stab, Tick Arp (60 Hz tracker arpeggio), Saw Lead, Triangle Bass, Pluck.
+  EFFECTS        drive/distortion, bitcrusher (bits + sample-rate crush), echo (with tempo sync), tremolo,
+                 a reverb send into a stone "throne room" hall (ROOM sets its size), and filters with envelopes.
+
+  The two demo songs ("Lonely Throne" and "Final Showdown") are original pieces written to show
+  off the presets. Start one from FILE > NEW and press SPACE.
+
+SAMPLES (YOUR OWN AUDIO)
+  Drag audio files (WAV, MP3, OGG, FLAC, M4A) onto the window, or use FILE > IMPORT AUDIO AS INSTRUMENT,
+  or + ADD > IMPORT AUDIO. Each file is copied into the Samples folder and becomes a new channel that
+  plays the sound at whatever note you give it. ChipTune detects the pitch and auto-tunes it to the scale.
+  In the SAMPLER panel: pick any file in the Samples folder, drag the S / E markers to trim it, turn on
+  LOOP (drag L to set where the loop restarts) for sounds that should hold, REVERSE, set the ROOT NOTE,
+  or press DETECT PITCH again after trimming. Choose SAMPLE as OSC 1 on any channel to make it a sampler.
+  Projects remember which file they use, so keep your samples in the Samples folder.
+
+SOUNDFONTS (.SF2 AND .DLS)
+  Drag a .sf2 or .dls file onto the window (or FILE > IMPORT AUDIO / SOUNDFONT). It is copied into the
+  Soundfonts folder and a preset list opens: click a preset to hear it, ADD AS CHANNEL (or double-click)
+  to add it. Add as many as you like, then DONE. In the instrument panel's SOUNDFONT section you can switch
+  file or preset (the arrows step through presets). FONT ENVELOPE uses the soundfont's own attack/release;
+  turn it off to shape notes with the ENVELOPE sliders. Filters, effects, TRANSPOSE/TUNE and the arpeggiator
+  all work on soundfont channels. Drum kits (bank 128) put a different drum on each key.
+  Tip: Windows includes a General MIDI DLS set: C:\Windows\System32\drivers\gm.dls
+
+PITCH & SCALE
+  TRANSPOSE / TUNE (top bar)  shift the whole song by semitones / cents.
+  TRANSPOSE / TUNE (VOICE)    shift one instrument by semitones / cents.
+  SCALE (piano roll)          highlights the notes of a key and scale; FIT moves the selected notes
+                              (or all of this channel's notes in the pattern) onto the nearest scale note.
+
+SKINS
+  EDIT > PREFERENCES (Ctrl+,) picks a skin. The default is Frutiger Aero in the classic black, white,
+  yellow and orange colours. Also available: Pixel (classic flat look), Frutiger Aero Orange,
+  Frutiger Aero Dark Green and Frutiger Aero Blue. Click a skin to preview it, then OK to keep it.
+
+KEYS
+  Space play/stop    Ctrl+S save    Ctrl+Shift+S save as    Ctrl+O open    Ctrl+N new/demos
+  Ctrl+E export WAV  Ctrl+Z undo    Ctrl+Y redo             F5 playlist    F7 piano roll   F1 help
+  Ctrl+, preferences
+  Z S X D C V G B H N J M (and Q 2 W 3 E R ...) play the selected instrument; PgUp/PgDn change octave.
+
+SOURCE
+  ChipTune-source.zip holds the full source (Go + HTML/JS). To rebuild:
+    GOOS=windows go build -ldflags "-H windowsgui" -o ChipTune.exe .

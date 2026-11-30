@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ChipTune</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Crect width='8' height='8' fill='%23000'/%3E%3Cg fill='%23ffde00'%3E%3Crect x='4' y='1' width='1' height='5'/%3E%3Crect x='5' y='1' width='2' height='1'/%3E%3Crect x='6' y='2' width='1' height='1'/%3E%3Crect x='2' y='5' width='3' height='2'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body class="aero aero-pixel">
+<div id="app">
+  <header id="menubar">
+    <div class="logo"><span class="note">&#x266A;</span> CHIPTUNE</div>
+    <button class="menu" data-menu="file">FILE</button>
+    <button class="menu" data-menu="edit">EDIT</button>
+    <button class="menu" data-menu="help">HELP</button>
+    <div id="projname"></div>
+    <div id="status"></div>
+  </header>
+
+  <div id="transport">
+    <div class="seg" id="modeSeg"><button data-mode="pattern" title="Play the current pattern (loop)">PAT</button><button data-mode="song" title="Play the playlist arrangement">SONG</button></div>
+    <button id="playBtn" class="big" title="Play / Pause (Space)">&#x25B6;</button>
+    <button id="stopBtn" class="big" title="Stop">&#x25A0;</button>
+    <button id="loopBtn" class="toggle" title="Loop song">LOOP</button>
+    <label class="field">BPM <input id="bpm" type="number" min="30" max="300" step="1"></label>
+    <label class="field" title="Shift every note in the song by semitones">TRANSPOSE <input id="gTrans" type="number" min="-24" max="24" step="1" style="width:52px"></label>
+    <label class="field" title="Fine-tune the whole song in cents (100 cents = 1 semitone)">TUNE <input id="gTune" type="number" min="-100" max="100" step="1" style="width:52px"></label>
+    <label class="field">SWING <input id="swing" type="range" min="0" max="0.6" step="0.01"></label>
+    <label class="field">ROOM <input id="room" type="range" min="0.5" max="7" step="0.1" title="Reverb size (seconds)"></label>
+    <label class="field">MASTER <input id="master" type="range" min="0" max="1.2" step="0.01"></label>
+    <canvas id="scope" width="160" height="34"></canvas>
+    <div id="clock">1:1:1</div>
+  </div>
+
+  <div id="patbar">
+    <span class="lbl">PATTERN</span>
+    <button id="patPrev" title="Previous pattern">&#x25C0;</button>
+    <select id="patSel"></select>
+    <button id="patNext" title="Next pattern">&#x25B6;</button>
+    <button id="patAdd" title="New pattern">+ NEW</button>
+    <button id="patClone" title="Clone pattern">CLONE</button>
+    <button id="patRen" title="Rename pattern">RENAME</button>
+    <button id="patDel" title="Delete pattern">&#x00D7;</button>
+    <span class="lbl">BARS</span><select id="patBars"></select>
+    <span class="spacer"></span>
+    <span class="lbl" id="octLbl"></span>
+  </div>
+
+  <main>
+    <section id="left">
+      <div class="panel" id="rackPanel">
+        <div class="phead"><span>CHANNEL RACK</span><span id="barPager"></span><button id="addCh">+ ADD</button></div>
+        <div id="rack"></div>
+      </div>
+      <div class="panel" id="instPanel">
+        <div class="phead"><span>INSTRUMENT</span><span id="instTitle"></span></div>
+        <div id="inst"></div>
+      </div>
+    </section>
+    <section id="right">
+      <div id="tabs">
+        <button class="tab" data-tab="piano">PIANO ROLL</button>
+        <button class="tab" data-tab="playlist">PLAYLIST</button>
+        <div id="tabTools">
+          <span id="pianoTools">
+            <span class="lbl">SNAP</span>
+            <select id="snapSel">
+              <option value="0.25">1/64</option><option value="0.5">1/32</option><option value="1" selected>1/16</option>
+              <option value="2">1/8</option><option value="4">1/4</option><option value="16">BAR</option>
+            </select>
+            <span class="lbl">SCALE</span>
+            <select id="keySel" title="Key"></select>
+            <select id="scaleSel" title="Highlight this scale in the piano roll"></select>
+            <button id="fitScale" title="Move the selected notes (or all of this channel's notes in this pattern) to the nearest note in the scale">FIT</button>
+            <button id="ghostBtn" class="toggle on" title="Show other channels' notes">GHOSTS</button>
+            <button id="clearNotes" title="Clear this channel in this pattern">CLEAR</button>
+          </span>
+          <span id="playlistTools">
+            <button id="addTrack">+ TRACK</button>
+          </span>
+        </div>
+      </div>
+      <div class="panel" id="views">
+        <div class="view" id="pianoView"><canvas id="pianoCanvas"></canvas></div>
+        <div class="view" id="playlistView"><canvas id="playlistCanvas"></canvas></div>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="dropdown" class="hidden"></div>
+<div id="modal" class="hidden"><div class="box" id="modalBox"></div></div>
+<input type="file" id="importFile" accept=".chiptune,.mmproj,.json" class="hidden">
+<input type="file" id="audioFile" accept="audio/*,.wav,.mp3,.ogg,.flac,.m4a,.aac,.opus,.webm,.sf2,.dls" multiple class="hidden">
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

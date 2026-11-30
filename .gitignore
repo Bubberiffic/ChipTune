@@ -1,0 +1,10 @@
+# Created next to ChipTune.exe when it runs from this folder: your own songs, audio and settings
+/Projects/
+/Exports/
+/Samples/
+/Soundfonts/
+/settings.json
+
+# Local build output
+/ct-linux
+*.tmp
