@@ -55,22 +55,26 @@ function status(msg) {
 }
 
 // ===================== undo / change tracking =====================
+// Undo states also remember the selected channel and pattern, so undoing a removal re-selects it.
+const undoState = () => ({ p: JSON.stringify(app.project), sel: app.sel, patId: app.patId });
+function restoreState(st) {
+  app.project = JSON.parse(st.p); app.sel = st.sel; app.patId = st.patId;
+  afterReplace();
+}
 function snapshot() {
-  app.undoStack.push(JSON.stringify(app.project));
+  app.undoStack.push(undoState());
   if (app.undoStack.length > 150) app.undoStack.shift();
   app.redoStack.length = 0;
 }
 function undo() {
   if (!app.undoStack.length) return status('Nothing to undo.');
-  app.redoStack.push(JSON.stringify(app.project));
-  app.project = JSON.parse(app.undoStack.pop());
-  afterReplace(); status('Undone.');
+  app.redoStack.push(undoState());
+  restoreState(app.undoStack.pop()); status('Undone.');
 }
 function redo() {
   if (!app.redoStack.length) return status('Nothing to redo.');
-  app.undoStack.push(JSON.stringify(app.project));
-  app.project = JSON.parse(app.redoStack.pop());
-  afterReplace(); status('Redone.');
+  app.undoStack.push(undoState());
+  restoreState(app.redoStack.pop()); status('Redone.');
 }
 function afterReplace(fresh) {
   const pr = app.project;
@@ -207,7 +211,7 @@ function renderPatbar() {
   for (const b of [1, 2, 3, 4, 6, 8, 12, 16]) bars.append(el('option', { value: b }, b));
   if (cur && ![1, 2, 3, 4, 6, 8, 12, 16].includes(cur.bars)) bars.append(el('option', { value: cur.bars }, cur.bars));
   if (cur) bars.value = cur.bars;
-  $('#patDel').disabled = app.project.patterns.length <= 1;
+  updateRemoveButtons();
 }
 
 // ===================== channel rack =====================
@@ -245,9 +249,10 @@ function renderRack() {
   if (pat && pat.bars > 1) {
     app.barPage = clamp(app.barPage, 0, pat.bars - 1);
     pager.append(el('span', { class: 'lbl' }, 'BAR'));
-    for (let b = 0; b < Math.min(pat.bars, 16); b++) {
+    for (let b = 0; b < pat.bars; b++) {
       pager.append(el('button', { class: app.barPage === b ? 'on' : '', onclick: () => { app.barPage = b; renderRack(); } }, b + 1));
     }
+    requestAnimationFrame(() => pager.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
   } else app.barPage = 0;
   const anySolo = app.project.channels.some(c => c.solo);
   for (const ch of app.project.channels) {
@@ -298,6 +303,7 @@ function renderRack() {
   }
   if (!app.project.channels.length) rack.append(el('div', { class: 'row lbl' }, 'No channels. Press + ADD.'));
   updateRackSteps();
+  updateRemoveButtons();
 }
 function updateRackSteps() {
   const pat = app.curPattern(); if (!pat) return;
@@ -318,11 +324,18 @@ function updateRackPlayhead() {
   lastPlayStep = col;
   for (const els of rackSteps.values()) els.forEach((b, i) => b.classList.toggle('play', i === col));
 }
+function updateRemoveButtons() {
+  const ch = app.selChannel(), pat = app.curPattern();
+  const rc = $('#remCh'), rp = $('#patDel');
+  rc.disabled = !ch; rc.title = ch ? `Remove the selected channel ("${ch.name}"). Ctrl+Z brings it back.` : 'Select a channel to remove';
+  rp.disabled = app.project.patterns.length <= 1;
+  rp.title = app.project.patterns.length <= 1 ? 'A song needs at least one pattern' : `Remove pattern "${pat?.name}" and its playlist clips. Ctrl+Z brings it back.`;
+}
 function selectChannel(id) {
   app.sel = id;
   pianoRoll.resetSelection();
   document.querySelectorAll('#rack .row').forEach((r, i) => r.classList.toggle('sel', app.project.channels[i]?.id === id));
-  renderInst();
+  renderInst(); updateRemoveButtons();
   pianoRoll.scrollToNotes();
 }
 
@@ -437,7 +450,7 @@ function renderInst() {
     el('button', { onclick: () => cloneChannel(ch) }, 'CLONE'),
     el('button', { disabled: idx <= 0, onclick: () => moveChannel(ch, -1) }, '▲'),
     el('button', { disabled: idx >= app.project.channels.length - 1, onclick: () => moveChannel(ch, 1) }, '▼'),
-    el('button', { onclick: () => deleteChannel(ch) }, 'DELETE'),
+    el('button', { onclick: () => deleteChannel(ch), title: 'Remove this channel (Ctrl+Z brings it back)' }, '- REMOVE'),
     el('span', { class: 'lbl', style: 'margin-left:auto' }, 'STEP NOTE'), stepSel,
   ));
 
@@ -804,14 +817,15 @@ function moveChannel(ch, dir) {
   if (j < 0 || j >= arr.length) return;
   snapshot(); [arr[i], arr[j]] = [arr[j], arr[i]]; changed('channels');
 }
-async function deleteChannel(ch) {
-  if (!await askConfirm(`Delete channel "${ch.name}" and all of its notes?`)) return;
+function deleteChannel(ch) {
+  if (!ch) { status('Select a channel to remove.'); return; }
   snapshot();
   const arr = app.project.channels, i = arr.indexOf(ch);
   arr.splice(i, 1);
   for (const p of app.project.patterns) delete p.notes[ch.id];
   app.sel = arr[Math.min(i, arr.length - 1)]?.id || null;
-  changed('channels'); status('Channel deleted.');
+  changed('channels'); updateRemoveButtons();
+  status(`Removed channel "${ch.name}". Press Ctrl+Z to bring it back.`);
 }
 function openPresetBrowser() {
   let chosen = null;
@@ -865,15 +879,18 @@ async function renamePatternOp() {
   if (n == null || !n.trim()) return;
   snapshot(); cur.name = n.trim().slice(0, 40); changed('pattern');
 }
-async function deletePatternOp() {
-  const cur = app.curPattern(); if (!cur || app.project.patterns.length <= 1) return;
-  if (!await askConfirm(`Delete pattern "${cur.name}"? Its clips are removed from the playlist too.`)) return;
+function deletePatternOp() {
+  const cur = app.curPattern(); if (!cur) return;
+  if (app.project.patterns.length <= 1) { status('A song needs at least one pattern. Use + NEW first, then remove this one.'); return; }
   snapshot();
   const i = app.project.patterns.indexOf(cur);
   app.project.patterns.splice(i, 1);
+  const before = app.project.playlist.clips.length;
   app.project.playlist.clips = app.project.playlist.clips.filter(c => c.pat !== cur.id);
+  const removedClips = before - app.project.playlist.clips.length;
   app.patId = app.project.patterns[Math.max(0, i - 1)].id;
   changed('pattern'); setPattern(app.patId);
+  status(`Removed pattern "${cur.name}"${removedClips ? ` and its ${removedClips} playlist clip${removedClips > 1 ? 's' : ''}` : ''}. Press Ctrl+Z to bring it back.`);
 }
 
 // ===================== modals =====================
@@ -1271,6 +1288,9 @@ function wire() {
   $('#patDel').addEventListener('click', deletePatternOp);
   $('#patBars').addEventListener('change', () => { snapshot(); app.curPattern().bars = +$('#patBars').value; changed('pattern'); });
   $('#addCh').addEventListener('click', openPresetBrowser);
+  // the bar-page buttons scroll sideways with the mouse wheel when there are more than fit
+  $('#barPager').addEventListener('wheel', e => { const p = e.currentTarget; if (p.scrollWidth > p.clientWidth) { e.preventDefault(); p.scrollLeft += e.deltaY + e.deltaX; } }, { passive: false });
+  $('#remCh').addEventListener('click', () => deleteChannel(app.selChannel()));
   document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
   $('#snapSel').addEventListener('change', () => { pianoRoll.snap = +$('#snapSel').value; pianoRoll.lastLen = Math.max(pianoRoll.snap, pianoRoll.lastLen >= pianoRoll.snap ? pianoRoll.lastLen : pianoRoll.snap); $('#snapSel').blur(); });
   $('#ghostBtn').addEventListener('click', () => { app.showGhosts = !app.showGhosts; $('#ghostBtn').classList.toggle('on', app.showGhosts); pianoRoll.redraw(); });
@@ -1316,6 +1336,7 @@ function loop() {
 // ===================== boot =====================
 const pianoRoll = new PianoRoll($('#pianoCanvas'), app);
 const playlist = new Playlist($('#playlistCanvas'), app);
+window.mmViews = { pianoRoll, playlist }; // for tests
 
 async function boot() {
   try { await document.fonts.load('16px MMPixel'); } catch (e) { /* */ }

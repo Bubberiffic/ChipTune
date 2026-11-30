@@ -38,9 +38,9 @@
     <select id="patSel"></select>
     <button id="patNext" title="Next pattern">&#x25B6;</button>
     <button id="patAdd" title="New pattern">+ NEW</button>
+    <button id="patDel" title="Remove this pattern">- REMOVE</button>
     <button id="patClone" title="Clone pattern">CLONE</button>
     <button id="patRen" title="Rename pattern">RENAME</button>
-    <button id="patDel" title="Delete pattern">&#x00D7;</button>
     <span class="lbl">BARS</span><select id="patBars"></select>
     <span class="spacer"></span>
     <span class="lbl" id="octLbl"></span>
@@ -49,7 +49,7 @@
   <main>
     <section id="left">
       <div class="panel" id="rackPanel">
-        <div class="phead"><span>CHANNEL RACK</span><span id="barPager"></span><button id="addCh">+ ADD</button></div>
+        <div class="phead"><span>CHANNEL RACK</span><span id="barPager"></span><span class="phbtns"><button id="addCh" title="Add a channel">+ ADD</button><button id="remCh" title="Remove the selected channel">- REMOVE</button></span></div>
         <div id="rack"></div>
       </div>
       <div class="panel" id="instPanel">

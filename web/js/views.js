@@ -16,6 +16,7 @@ export const SKINS = {
     plRowA: '#121212', plRowB: '#0b0b0b', plRowLine: '#222', plBar: '#4a4a4a', plBarDim: '#1f1f1f',
     headBg: '#000', headLine: '#333', headText: '#aaa', accent: '#ffde00', songStart: '#ff8a1f', curClip: '#fff', clipAlpha: 0.22,
     scopeBg: '#000', scopeFg: '#ffde00', waveBg: '#000', waveMid: '#222', colors: COLORS,
+    sbTrack: '#111', sbThumb: '#6a6a6a', sbActive: '#ffde00',
   },
   aero: {
     font: '600 13px "Segoe UI", Tahoma, sans-serif', fontSm: '600 10px "Segoe UI", Tahoma, sans-serif', gloss: true,
@@ -28,6 +29,7 @@ export const SKINS = {
     headBg: 'rgba(255,255,255,0.0)', headLine: '#f1dcc0', headText: '#7a5a30', accent: '#ff7a00', songStart: '#ff7a00', curClip: '#3b2405', clipAlpha: 0.35,
     scopeBg: '#fff7ea', scopeFg: '#ff7a00', waveBg: '#fffaf2', waveMid: '#f1dcc0', colors: AERO_COLORS,
     scaleOut: 'rgba(110,60,10,0.13)', scaleRoot: 'rgba(255,122,0,0.14)', scaleIn: false,
+    sbTrack: '#f6eadb', sbThumb: '#e0a868', sbActive: '#ff7a00',
   },
   'aero-blue': {
     font: '600 13px "Segoe UI", Tahoma, sans-serif', fontSm: '600 10px "Segoe UI", Tahoma, sans-serif', gloss: true,
@@ -40,6 +42,7 @@ export const SKINS = {
     headBg: 'rgba(0,0,0,0)', headLine: '#d6e6f4', headText: '#4a6f94', accent: '#0a78d8', songStart: '#ff7a00', curClip: '#0d2a4a', clipAlpha: 0.35,
     scopeBg: '#f2f9ff', scopeFg: '#0a86e0', waveBg: '#f6fbff', waveMid: '#d6e6f4', colors: AERO_COLORS,
     scaleOut: 'rgba(10,40,90,0.10)', scaleRoot: 'rgba(10,120,216,0.14)', scaleIn: false,
+    sbTrack: '#e4eef8', sbThumb: '#8ab8e0', sbActive: '#0a78d8',
   },
   'aero-green': {
     font: '600 13px "Segoe UI", Tahoma, sans-serif', fontSm: '600 10px "Segoe UI", Tahoma, sans-serif', gloss: true,
@@ -52,6 +55,7 @@ export const SKINS = {
     headBg: 'rgba(0,0,0,0)', headLine: '#173f22', headText: '#a8d8b0', accent: '#9cff8a', songStart: '#e8ff6a', curClip: '#ffffff', clipAlpha: 0.3,
     scopeBg: '#07190c', scopeFg: '#8cf27a', waveBg: '#0d2615', waveMid: '#1f4a2a', glossAlpha: 0.14,
     scaleOut: 'rgba(0,0,0,0.45)', scaleRoot: 'rgba(156,255,138,0.10)',
+    sbTrack: '#08200f', sbThumb: '#3d7a4c', sbActive: '#9cff8a',
     colors: ['#ff5a4a', '#ffe14a', '#ffa040', '#5ae0ff', '#6aa0ff', '#e07aff', '#7dff8a', '#e8f5e8'],
   },
 };
@@ -74,9 +78,27 @@ class CanvasView {
     this.W = 100; this.H = 100;
     new ResizeObserver(() => this.resize()).observe(canvas.parentElement);
     canvas.addEventListener('contextmenu', e => e.preventDefault());
-    canvas.addEventListener('pointerdown', e => { this.c.setPointerCapture(e.pointerId); this.onDown(e, this.local(e)); this.redraw(); });
-    canvas.addEventListener('pointermove', e => { this.onMove(e, this.local(e)); });
-    canvas.addEventListener('pointerup', e => { this.onUp(e, this.local(e)); this.redraw(); });
+    this.sbW = 12; this.sbH = 12; this.sbDrag = null; this.pan = null;
+    canvas.addEventListener('pointerdown', e => {
+      this.c.setPointerCapture(e.pointerId);
+      const p = this.local(e);
+      if (e.button === 1) { e.preventDefault(); this.pan = { x: p.x, y: p.y, sx: this.sx, sy: this.sy }; this.c.style.cursor = 'grabbing'; return; }
+      if (e.button === 0 && this.sbDown(p)) { this.redraw(); return; }
+      this.onDown(e, p); this.redraw();
+    });
+    canvas.addEventListener('pointermove', e => {
+      const p = this.local(e);
+      if (this.pan) { this.sx = this.pan.sx - (p.x - this.pan.x); this.sy = this.pan.sy - (p.y - this.pan.y); this.clampScroll(); this.redraw(); return; }
+      if (this.sbDrag) { this.sbMove(p); return; }
+      if (this.sbAt(p)) { this.c.style.cursor = 'default'; return; }
+      this.onMove(e, p);
+    });
+    canvas.addEventListener('pointerup', e => {
+      if (this.pan) { this.pan = null; this.c.style.cursor = ''; return; }
+      if (this.sbDrag) { this.sbDrag = null; this.redraw(); return; }
+      this.onUp(e, this.local(e)); this.redraw();
+    });
+    canvas.addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); });
     canvas.addEventListener('dblclick', e => { this.onDbl && this.onDbl(e, this.local(e)); });
     canvas.addEventListener('wheel', e => { e.preventDefault(); this.onWheel(e, this.local(e)); this.redraw(); }, { passive: false });
     this.needs = true;
@@ -94,6 +116,49 @@ class CanvasView {
     this.redraw();
   }
   redraw() { this.needs = true; }
+  // ---- scrollbars: subclasses provide hBar()/vBar() -> { x, y, w, h, pos, view, content } and setScroll(axis, pos)
+  thumbOf(ax, b) {
+    const len = ax === 'h' ? b.w : b.h;
+    const tl = Math.min(len, Math.max(28, len * Math.min(1, b.view / Math.max(1, b.content))));
+    const room = len - tl, span = Math.max(0, b.content - b.view);
+    return { start: span > 0 ? (b.pos / span) * room : 0, len: tl, room, span };
+  }
+  sbAt(p) {
+    for (const [ax, b] of [['h', this.hBar()], ['v', this.vBar()]]) {
+      if (b && p.x >= b.x && p.x < b.x + b.w && p.y >= b.y && p.y < b.y + b.h) return { ax, b };
+    }
+    return null;
+  }
+  sbDown(p) {
+    const hit = this.sbAt(p); if (!hit) return false;
+    const { ax, b } = hit, t = this.thumbOf(ax, b), c = ax === 'h' ? p.x - b.x : p.y - b.y;
+    let grab = c - t.start;
+    if (grab < 0 || grab > t.len) { grab = t.len / 2; } // clicked the track: jump there
+    this.sbDrag = { ax, grab };
+    this.sbMove(p);
+    return true;
+  }
+  sbMove(p) {
+    const ax = this.sbDrag.ax, b = ax === 'h' ? this.hBar() : this.vBar(); if (!b) return;
+    const t = this.thumbOf(ax, b), c = (ax === 'h' ? p.x - b.x : p.y - b.y) - this.sbDrag.grab;
+    this.setScroll(ax, t.room > 0 ? (c / t.room) * t.span : 0);
+    this.redraw();
+  }
+  drawBars() {
+    const g = this.g;
+    for (const [ax, b] of [['h', this.hBar()], ['v', this.vBar()]]) {
+      if (!b) continue;
+      g.fillStyle = T.sbTrack || '#111'; g.fillRect(b.x, b.y, b.w, b.h);
+      const t = this.thumbOf(ax, b);
+      if (t.span <= 0) continue; // everything fits: no thumb
+      const active = this.sbDrag && this.sbDrag.ax === ax;
+      g.fillStyle = active ? (T.sbActive || '#ffde00') : (T.sbThumb || '#777');
+      const r = ax === 'h' ? [b.x + t.start + 1, b.y + 2, t.len - 2, b.h - 4] : [b.x + 2, b.y + t.start + 1, b.w - 4, t.len - 2];
+      if (T.gloss) { roundRect(g, ...r, 4); g.fill(); } else g.fillRect(...r);
+    }
+    const hb = this.hBar(), vb = this.vBar();
+    if (hb && vb) { g.fillStyle = T.sbTrack || '#111'; g.fillRect(vb.x, hb.y, vb.w, hb.h); }
+  }
   frame(force) {
     if (!this.c.offsetParent) return;
     if (this.needs || force) { this.needs = false; this.draw(); }
@@ -110,7 +175,15 @@ export class PianoRoll extends CanvasView {
     this.snap = 1; this.lastLen = 2;
     this.drag = null; this.clip = null; this.pasteOffset = 0;
   }
-  get gridH() { return this.H - this.rulerH - this.velH; }
+  get gridH() { return this.H - this.rulerH - this.velH - this.sbH; }
+  contentSteps() {
+    const pat = this.app.curPattern(); let end = pat ? patternLen(pat) : 16;
+    for (const n of this.notes || []) end = Math.max(end, n.s + n.l);
+    return Math.ceil(end / 16) * 16 + 16; // one spare bar to draw into
+  }
+  hBar() { const vw = this.W - this.sbW - this.keyW; return { x: this.keyW, y: this.H - this.sbH, w: vw, h: this.sbH, pos: this.sx, view: vw, content: Math.max(vw, this.contentSteps() * this.zx) }; }
+  vBar() { return { x: this.W - this.sbW, y: this.rulerH, w: this.sbW, h: this.gridH, pos: this.sy, view: this.gridH, content: (MAXP - MINP + 1) * this.rowH }; }
+  setScroll(ax, pos) { if (ax === 'h') this.sx = pos; else this.sy = pos; this.clampScroll(); }
   get notes() {
     const pat = this.app.curPattern(), ch = this.app.selChannel();
     if (!pat || !ch) return null;
@@ -128,7 +201,7 @@ export class PianoRoll extends CanvasView {
     const totalH = (MAXP - MINP + 1) * this.rowH;
     if (this.sy == null) this.sy = (MAXP - 78) * this.rowH;
     this.sy = clamp(this.sy, 0, Math.max(0, totalH - this.gridH));
-    this.sx = clamp(this.sx, 0, 64 * 16 * this.zx);
+    this.sx = clamp(this.sx, 0, Math.max(0, this.contentSteps() * this.zx - (this.W - this.sbW - this.keyW)));
   }
   scrollToNotes() {
     const notes = this.notes;
@@ -149,7 +222,7 @@ export class PianoRoll extends CanvasView {
   }
 
   draw() {
-    const g = this.g, W = this.W, H = this.H, app = this.app;
+    const g = this.g, W = this.W - this.sbW, H = this.H - this.sbH, app = this.app;
     this.clampScroll();
     g.fillStyle = T.bg; g.fillRect(0, 0, W, H);
     const pat = app.curPattern(), ch = app.selChannel();
@@ -302,6 +375,7 @@ export class PianoRoll extends CanvasView {
     g.font = T.fontSm; g.fillStyle = col;
     g.fillText(ch ? ch.name.slice(0, 7).toUpperCase() : '-', 4, gy / 2);
     if (!ch) { g.font = T.font; g.fillStyle = T.dim; g.fillText('ADD A CHANNEL TO BEGIN.', gx + 20, gy + 40); }
+    this.drawBars();
   }
 
   onDown(e, { x, y }) {
@@ -475,9 +549,19 @@ export class Playlist extends CanvasView {
   barAt(x) { return (x - this.headW + this.sx) / this.bw; }
   trackAt(y) { return Math.floor((y - this.rulerH + this.sy) / this.th); }
   yOf(t) { return this.rulerH + t * this.th - this.sy; }
+  contentBars() {
+    let end = this.app.songStart + 1;
+    for (const c of this.pl.clips) { const p = this.patById(c.pat); if (p) end = Math.max(end, c.bar + p.bars); }
+    return end + 16; // room to keep arranging past the end
+  }
+  get viewW() { return this.W - this.sbW - this.headW; }
+  get viewH() { return this.H - this.sbH - this.rulerH; }
+  hBar() { return { x: this.headW, y: this.H - this.sbH, w: this.viewW, h: this.sbH, pos: this.sx, view: this.viewW, content: Math.max(this.viewW, this.contentBars() * this.bw) }; }
+  vBar() { return { x: this.W - this.sbW, y: this.rulerH, w: this.sbW, h: this.viewH, pos: this.sy, view: this.viewH, content: Math.max(this.viewH, this.pl.tracks * this.th) }; }
+  setScroll(ax, pos) { if (ax === 'h') this.sx = pos; else this.sy = pos; this.clampScroll(); }
   clampScroll() {
-    this.sx = clamp(this.sx, 0, 512 * this.bw);
-    this.sy = clamp(this.sy, 0, Math.max(0, this.pl.tracks * this.th - (this.H - this.rulerH)));
+    this.sx = clamp(this.sx, 0, Math.max(0, this.contentBars() * this.bw - this.viewW));
+    this.sy = clamp(this.sy, 0, Math.max(0, this.pl.tracks * this.th - this.viewH));
   }
   patById(id) { return this.app.project.patterns.find(p => p.id === id); }
   patColor(pat) { const i = this.app.project.patterns.indexOf(pat); return T.colors[(pat.color ?? i) % 8]; }
@@ -490,7 +574,7 @@ export class Playlist extends CanvasView {
     return null;
   }
   draw() {
-    const g = this.g, W = this.W, H = this.H, app = this.app;
+    const g = this.g, W = this.W - this.sbW, H = this.H - this.sbH, app = this.app;
     this.clampScroll();
     g.fillStyle = T.bg; g.fillRect(0, 0, W, H);
     const hx = this.headW, ry = this.rulerH;
@@ -568,6 +652,7 @@ export class Playlist extends CanvasView {
       g.fillText('CLICK TO PLACE THE CURRENT PATTERN.', hx + 20, ry + 20);
       g.fillText('RIGHT-CLICK REMOVES. SWITCH TO SONG MODE TO HEAR IT.', hx + 20, ry + 44);
     }
+    this.drawBars();
   }
   onDown(e, { x, y }) {
     const app = this.app;

@@ -21,11 +21,16 @@ WHERE YOUR FILES GO (created next to ChipTune.exe)
 HOW IT WORKS (like FL Studio, but simpler)
   CHANNEL RACK   One row per instrument. Click or drag the 16 step buttons to program drums.
                  The green LED mutes the channel (right-click it to solo). Double-click a name to rename it.
+                 + ADD adds a channel; - REMOVE removes the selected one (Ctrl+Z brings it back).
+                 Long patterns: the BAR buttons scroll sideways (mouse wheel over them).
   PIANO ROLL     Shows notes for the selected channel in the current pattern.
                  Click to add a note, drag to move it, drag its right edge to resize it, and right-click to delete it.
                  Ctrl+drag selects a box. Arrow keys move or transpose (hold Shift for an octave).
                  Ctrl+C then Ctrl+V pastes right after the copied notes. Use the bottom lane for velocity.
-  PATTERNS       Short loops (1-16 bars). + NEW, CLONE, RENAME and BARS are in the pattern bar.
+  PATTERNS       Short loops (1-16 bars). + NEW, - REMOVE, CLONE, RENAME and BARS are in the pattern bar.
+                 - REMOVE also takes the pattern's clips out of the playlist; Ctrl+Z brings both back.
+  SCROLLING      The piano roll and playlist have scroll bars (drag them, or click the track to jump).
+                 You can also drag with the middle mouse button, or use the wheel (Shift = sideways).
   PLAYLIST       Arrange patterns into a song. Click to place the current pattern, drag to move it,
                  right-click to remove it, and double-click to edit it. Click the ruler to choose where SONG playback starts.
   PAT / SONG     PAT loops the current pattern, and SONG plays the playlist.
