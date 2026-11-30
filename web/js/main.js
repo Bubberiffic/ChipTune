@@ -1186,8 +1186,53 @@ function openMenu(btn) {
   dd.classList.remove('hidden'); dd._btn = btn;
   document.querySelectorAll('.menu').forEach(m => m.classList.toggle('open', m === btn));
 }
+// ---- CHANGE INST: move (or copy) notes to another channel without redrawing them
+function sendNotesMenu(btn) {
+  const dd = $('#dropdown');
+  if (!dd.classList.contains('hidden') && dd._btn === btn) { closeMenu(); return; }
+  const src = app.selChannel(), pat = app.curPattern();
+  if (!src || !pat) return;
+  const others = app.project.channels.filter(c => c.id !== src.id);
+  if (!others.length) { status('Add another channel first (+ ADD), then CHANGE INST can hand these notes to it.'); return; }
+  const count = pianoRoll.sel.size || (pat.notes[src.id] || []).length;
+  dd.innerHTML = '';
+  dd.append(el('div', { class: 'hdr' }, `${count} NOTE${count === 1 ? '' : 'S'} ${pianoRoll.sel.size ? '(SELECTED)' : '(WHOLE CHANNEL)'} \u2192`));
+  for (const ch of others) {
+    dd.append(el('div', { class: 'item chitem', title: `Move the notes to ${ch.name}`, onclick: () => { closeMenu(); sendNotes(ch, false); } },
+      el('span', { class: 'chsw', style: `background:${T.colors[ch.color % 8]}` }),
+      el('span', { class: 'chn' }, ch.name.toUpperCase()),
+      el('span', { class: 'sc copy', title: `Copy the notes to ${ch.name} and keep them here too`,
+        onclick: e => { e.stopPropagation(); closeMenu(); sendNotes(ch, true); } }, 'COPY')));
+  }
+  const r = btn.getBoundingClientRect();
+  dd.style.left = Math.min(r.left, innerWidth - 260) + 'px'; dd.style.top = (r.bottom + 4) + 'px';
+  dd.classList.remove('hidden'); dd._btn = btn;
+}
+function sendNotes(target, copy) {
+  const src = app.selChannel(), pat = app.curPattern();
+  if (!src || !pat || !target || target === src) return;
+  const from = pat.notes[src.id] || [];
+  const notes = pianoRoll.sel.size ? from.filter(n => pianoRoll.sel.has(n)) : from.slice();
+  if (!notes.length) { status(`${src.name} has no notes in ${pat.name} to send.`); return; }
+  snapshot();
+  const to = pat.notes[target.id] || (pat.notes[target.id] = []);
+  const same = (a, b) => a.p === b.p && Math.abs(a.s - b.s) < 1e-6;
+  const moved = [];
+  for (const n of notes) {
+    const m = copy ? { ...n } : n;
+    if (!copy) from.splice(from.indexOf(n), 1);
+    const i = to.findIndex(o => same(o, m));
+    if (i >= 0) to.splice(i, 1); // the same key at the same time is replaced, not stacked
+    to.push(m); moved.push(m);
+  }
+  to.sort((a, b) => a.s - b.s || a.p - b.p);
+  selectChannel(target.id);
+  pianoRoll.sel = new Set(moved);
+  changed('notes');
+  status(`${copy ? 'Copied' : 'Moved'} ${moved.length} note${moved.length > 1 ? 's' : ''} from ${src.name} to ${target.name}. Ctrl+Z undoes it.`);
+}
 function closeMenu() { $('#dropdown').classList.add('hidden'); document.querySelectorAll('.menu').forEach(m => m.classList.remove('open')); }
-document.addEventListener('pointerdown', e => { if (!e.target.closest('#dropdown') && !e.target.closest('.menu')) closeMenu(); });
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#dropdown') && !e.target.closest('.menu') && !e.target.closest('#sendNotes')) closeMenu(); });
 document.querySelectorAll('.menu').forEach(b => b.addEventListener('click', () => openMenu(b)));
 
 // ===================== keyboard =====================
@@ -1293,6 +1338,7 @@ function wire() {
   $('#remCh').addEventListener('click', () => deleteChannel(app.selChannel()));
   document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
   $('#snapSel').addEventListener('change', () => { pianoRoll.snap = +$('#snapSel').value; pianoRoll.lastLen = Math.max(pianoRoll.snap, pianoRoll.lastLen >= pianoRoll.snap ? pianoRoll.lastLen : pianoRoll.snap); $('#snapSel').blur(); });
+  $('#sendNotes').addEventListener('click', e => sendNotesMenu(e.currentTarget));
   $('#ghostBtn').addEventListener('click', () => { app.showGhosts = !app.showGhosts; $('#ghostBtn').classList.toggle('on', app.showGhosts); pianoRoll.redraw(); });
   $('#clearNotes').addEventListener('click', () => {
     const ch = app.selChannel(), pat = app.curPattern(); if (!ch || !pat) return;

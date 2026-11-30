@@ -63,10 +63,12 @@ main { flex: 1; display: flex; gap: 6px; min-height: 0; }
 #instPanel { flex: 1; display: flex; flex-direction: column; }
 #inst { overflow-y: auto; padding: 8px; flex: 1; }
 #instTitle { color: #fff; }
-#barPager { display: flex; gap: 4px; align-items: center; flex: 1 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; padding-bottom: 1px; }
+#barPager { display: flex; gap: 4px; align-items: center; flex: 1 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; padding-bottom: 1px; }
 #barPager > * { flex: none; }
-#barPager::-webkit-scrollbar { height: 5px; background: transparent; }
-#barPager::-webkit-scrollbar-thumb { background: var(--yel); border: none; border-radius: 3px; }
+/* same look as the panel scroll bars, just slimmer (no scrollbar-width: it would switch Edge to the plain OS bar) */
+#barPager::-webkit-scrollbar { height: 9px; background: #000; }
+#barPager::-webkit-scrollbar-thumb { background: #000; border: 2px solid #fff; }
+#barPager::-webkit-scrollbar-thumb:hover { border-color: var(--yel); }
 #barPager button { padding: 0 6px; font-size: 16px; border-width: 2px; }
 
 /* ---- channel rack ---- */
@@ -103,12 +105,14 @@ main { flex: 1; display: flex; gap: 6px; min-height: 0; }
 .colorbtn { width: 26px; height: 26px; padding: 0; }
 
 /* ---- tabs (battle-menu style) ---- */
-#tabs { display: flex; align-items: center; gap: 10px; flex: none; }
+#tabs { display: flex; align-items: center; gap: 10px; row-gap: 6px; flex: none; flex-wrap: wrap; }
 .tab { border: 3px solid #fff; color: #fff; font-size: 24px; padding: 4px 16px; }
 .tab:hover { color: var(--yel); border-color: var(--yel); }
 .tab.on { background: #fff; color: #000; border-color: #fff; }
-#tabTools { margin-left: auto; display: flex; gap: 8px; align-items: center; }
-#tabTools > span { display: flex; gap: 8px; align-items: center; }
+#tabTools { margin-left: auto; display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex: 1 1 300px; min-width: 0; }
+#tabTools > span { display: flex; gap: 8px; row-gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; flex: 0 1 auto; min-width: 0; }
+#scaleSel { max-width: 170px; }
+body.aero #scaleSel { max-width: 150px; }
 #views { flex: 1; position: relative; overflow: hidden; }
 .view { position: absolute; inset: 0; }
 .view canvas { display: block; }
@@ -120,6 +124,13 @@ main { flex: 1; display: flex; gap: 6px; min-height: 0; }
 #dropdown .item:hover::before { content: '\25B6'; color: var(--yel); position: absolute; left: 8px; }
 #dropdown .item .sc { color: var(--dim); }
 #dropdown .sep { border-top: 2px solid #333; margin: 4px 0; }
+#dropdown { max-height: 70vh; overflow-y: auto; }
+#dropdown .hdr { padding: 4px 14px 6px; color: var(--dim); font-size: 0.85em; }
+#dropdown .chitem { justify-content: flex-start; gap: 8px; align-items: center; }
+#dropdown .chitem .chn { flex: 1; }
+#dropdown .chsw { width: 10px; height: 10px; flex: none; border: 1px solid rgba(255,255,255,.5); }
+#dropdown .chitem .copy { padding: 0 6px; border: 1px solid transparent; }
+#dropdown .chitem .copy:hover { color: var(--yel); border-color: var(--yel); }
 #modal { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.75); display: flex; align-items: center; justify-content: center; }
 #modal .box { background: #000; border: 4px solid #fff; padding: 18px 22px; min-width: 460px; max-width: 90vw; max-height: 86vh; overflow: auto; }
 .box h2 { font-weight: normal; font-size: 24px; margin: 0 0 12px; color: var(--yel); }
@@ -250,7 +261,6 @@ body.aero.aero-pixel, .sv-pixel {
   --btn: linear-gradient(180deg, #5c5c5c 0%, #343434 48%, #1c1c1c 52%, #2e2e2e 100%); --btn-border: #8a8a8a; --btn-text: #ffffff; --btn-hi: rgba(255,255,255,.32);
   --btn-h: linear-gradient(180deg, #6c6c6c 0%, #404040 48%, #262626 52%, #3a3a3a 100%); --btn-h-border: #ffde00; --glow: rgba(255,222,0,.55);
   --on: linear-gradient(180deg, #fff6a8 0%, #ffe640 48%, #f5c800 52%, #ffe35a 100%); --on-border: #a88a00; --on-text: #000; --on-shadow: rgba(255,255,255,.5);
-  --play-on: linear-gradient(180deg, #ffb0a8 0%, #ff4a3a 48%, #e01e10 52%, #ff5a4a 100%); --play-border: #8a1008;
   --in-bg: #0a0a0a; --in-border: #6a6a6a; --in-shadow: rgba(0,0,0,.6);
   --track: linear-gradient(180deg, #000, #333); --track-border: #6a6a6a;
   --thumb: radial-gradient(circle at 35% 30%, #fff 0 2px, #ffc27a 3px, #ff8a1f 70%, #b85a00); --thumb-h: radial-gradient(circle at 35% 30%, #fff 0 2px, #fff2a0 3px, #ffde00 70%, #a88a00);
@@ -328,6 +338,9 @@ body.aero #dropdown { background: var(--menu-bg); border: 1px solid var(--menu-b
 body.aero #dropdown .item { border-radius: 5px; padding: 5px 14px; }
 body.aero #dropdown .item:hover { background: var(--hl); color: var(--hl-text); }
 body.aero #dropdown .item .sc { color: var(--dim); }
+body.aero #dropdown .chsw { border-radius: 3px; border-color: rgba(0,0,0,.3); }
+body.aero #dropdown .chitem .copy { border-radius: 4px; }
+body.aero #dropdown .chitem .copy:hover { color: var(--hl-text); border-color: var(--hl-text); }
 body.aero #dropdown .item:hover::before, body.aero .list .li.sel::before, body.aero .presetcols .pi.sel::before { content: none; }
 body.aero #dropdown .sep { border-top: 1px solid var(--menu-sep); }
 body.aero #modal { background: var(--scrim); backdrop-filter: blur(3px); }
@@ -345,6 +358,15 @@ body.aero .skincard.sel { border-color: var(--yel); box-shadow: 0 0 0 2px var(--
 body.aero .skinname { color: var(--hd); }
 body.aero ::-webkit-scrollbar { background: transparent; width: 12px; height: 12px; }
 body.aero ::-webkit-scrollbar-thumb { background: var(--scroll); border: 1px solid var(--btn-border); border-radius: 6px; }
+body.aero #barPager::-webkit-scrollbar { background: transparent; height: 9px; }
+body.aero #barPager::-webkit-scrollbar-thumb { background: var(--scroll); border: 1px solid var(--btn-border); border-radius: 5px; }
+/* Black Aero: green Play like the other Aero skins, Stop flashes red while held */
+body.aero.aero-pixel #playBtn:hover, body.aero.aero-pixel #playBtn.on {
+  color: #fff; border-color: #2d8a00; text-shadow: 0 1px 1px rgba(0,0,0,.5); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 0 8px rgba(110,214,60,.6);
+  background: linear-gradient(180deg, #c8ffa0 0%, #6fd63c 48%, #3cb000 52%, #7ee04a 100%); }
+body.aero.aero-pixel #stopBtn:active {
+  color: #fff; border-color: #8a1008; text-shadow: 0 1px 1px rgba(0,0,0,.5); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 0 8px rgba(255,74,58,.6);
+  background: linear-gradient(180deg, #ffb0a8 0%, #ff4a3a 48%, #e01e10 52%, #ff5a4a 100%); }
 @media (max-width: 1560px) { body.aero .logo { font-size: 17px; } body.aero .tab { font-size: 13px; padding: 4px 14px; } }
 
 /* ---- preview tiles in Preferences (use the same variables) ---- */

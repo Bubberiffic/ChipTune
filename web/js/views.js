@@ -16,7 +16,8 @@ export const SKINS = {
     plRowA: '#121212', plRowB: '#0b0b0b', plRowLine: '#222', plBar: '#4a4a4a', plBarDim: '#1f1f1f',
     headBg: '#000', headLine: '#333', headText: '#aaa', accent: '#ffde00', songStart: '#ff8a1f', curClip: '#fff', clipAlpha: 0.22,
     scopeBg: '#000', scopeFg: '#ffde00', waveBg: '#000', waveMid: '#222', colors: COLORS,
-    sbTrack: '#111', sbThumb: '#6a6a6a', sbActive: '#ffde00',
+    // scroll bars copy the panel scroll bars in app.css (::-webkit-scrollbar)
+    sbTrack: '#000', sbA: '#000', sbB: '#000', sbBorder: '#fff', sbBorderW: 2, sbHover: '#ffde00', sbRadius: 0,
   },
   aero: {
     font: '600 13px "Segoe UI", Tahoma, sans-serif', fontSm: '600 10px "Segoe UI", Tahoma, sans-serif', gloss: true,
@@ -29,7 +30,7 @@ export const SKINS = {
     headBg: 'rgba(255,255,255,0.0)', headLine: '#f1dcc0', headText: '#7a5a30', accent: '#ff7a00', songStart: '#ff7a00', curClip: '#3b2405', clipAlpha: 0.35,
     scopeBg: '#fff7ea', scopeFg: '#ff7a00', waveBg: '#fffaf2', waveMid: '#f1dcc0', colors: AERO_COLORS,
     scaleOut: 'rgba(110,60,10,0.13)', scaleRoot: 'rgba(255,122,0,0.14)', scaleIn: false,
-    sbTrack: '#f6eadb', sbThumb: '#e0a868', sbActive: '#ff7a00',
+    sbTrack: '#fffaf2', sbA: '#ffe2bd', sbB: '#ffb15a', sbBorder: '#d08a3c', sbBorderW: 1, sbHover: null, sbRadius: 6,
   },
   'aero-blue': {
     font: '600 13px "Segoe UI", Tahoma, sans-serif', fontSm: '600 10px "Segoe UI", Tahoma, sans-serif', gloss: true,
@@ -42,7 +43,7 @@ export const SKINS = {
     headBg: 'rgba(0,0,0,0)', headLine: '#d6e6f4', headText: '#4a6f94', accent: '#0a78d8', songStart: '#ff7a00', curClip: '#0d2a4a', clipAlpha: 0.35,
     scopeBg: '#f2f9ff', scopeFg: '#0a86e0', waveBg: '#f6fbff', waveMid: '#d6e6f4', colors: AERO_COLORS,
     scaleOut: 'rgba(10,40,90,0.10)', scaleRoot: 'rgba(10,120,216,0.14)', scaleIn: false,
-    sbTrack: '#e4eef8', sbThumb: '#8ab8e0', sbActive: '#0a78d8',
+    sbTrack: '#f6fbff', sbA: '#e0f2ff', sbB: '#7cc4ff', sbBorder: '#5a9fd8', sbBorderW: 1, sbHover: null, sbRadius: 6,
   },
   'aero-green': {
     font: '600 13px "Segoe UI", Tahoma, sans-serif', fontSm: '600 10px "Segoe UI", Tahoma, sans-serif', gloss: true,
@@ -55,13 +56,14 @@ export const SKINS = {
     headBg: 'rgba(0,0,0,0)', headLine: '#173f22', headText: '#a8d8b0', accent: '#9cff8a', songStart: '#e8ff6a', curClip: '#ffffff', clipAlpha: 0.3,
     scopeBg: '#07190c', scopeFg: '#8cf27a', waveBg: '#0d2615', waveMid: '#1f4a2a', glossAlpha: 0.14,
     scaleOut: 'rgba(0,0,0,0.45)', scaleRoot: 'rgba(156,255,138,0.10)',
-    sbTrack: '#08200f', sbThumb: '#3d7a4c', sbActive: '#9cff8a',
+    sbTrack: '#0d2615', sbA: '#33804a', sbB: '#5aa86c', sbBorder: '#0e3a1c', sbBorderW: 1, sbHover: null, sbRadius: 6,
     colors: ['#ff5a4a', '#ffe14a', '#ffa040', '#5ae0ff', '#6aa0ff', '#e07aff', '#7dff8a', '#e8f5e8'],
   },
 };
 // Frutiger Aero shapes and gloss, but the pixel skin's black/white/yellow/orange colours.
 SKINS['aero-pixel'] = { ...SKINS.default, font: '600 13px "Segoe UI", Tahoma, sans-serif', fontSm: '600 10px "Segoe UI", Tahoma, sans-serif',
-  gloss: true, glossAlpha: 0.22, rulerBg: 'rgba(0,0,0,0)', headBg: 'rgba(0,0,0,0)', rule: '#555', clipAlpha: 0.26 };
+  gloss: true, glossAlpha: 0.22, rulerBg: 'rgba(0,0,0,0)', headBg: 'rgba(0,0,0,0)', rule: '#555', clipAlpha: 0.26,
+  sbTrack: '#000', sbA: '#3a3a3a', sbB: '#666', sbBorder: '#8a8a8a', sbBorderW: 1, sbHover: null, sbRadius: 6 };
 export const T = { ...SKINS['aero-pixel'] };
 export function setCanvasSkin(name) { Object.assign(T, SKINS[name] || SKINS.default); }
 function roundRect(g, x, y, w, h, r) { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
@@ -90,6 +92,7 @@ class CanvasView {
       const p = this.local(e);
       if (this.pan) { this.sx = this.pan.sx - (p.x - this.pan.x); this.sy = this.pan.sy - (p.y - this.pan.y); this.clampScroll(); this.redraw(); return; }
       if (this.sbDrag) { this.sbMove(p); return; }
+      this.setHot(this.sbThumbAt(p));
       if (this.sbAt(p)) { this.c.style.cursor = 'default'; return; }
       this.onMove(e, p);
     });
@@ -98,6 +101,7 @@ class CanvasView {
       if (this.sbDrag) { this.sbDrag = null; this.redraw(); return; }
       this.onUp(e, this.local(e)); this.redraw();
     });
+    canvas.addEventListener('pointerleave', () => this.setHot(null));
     canvas.addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); });
     canvas.addEventListener('dblclick', e => { this.onDbl && this.onDbl(e, this.local(e)); });
     canvas.addEventListener('wheel', e => { e.preventDefault(); this.onWheel(e, this.local(e)); this.redraw(); }, { passive: false });
@@ -148,17 +152,30 @@ class CanvasView {
     const g = this.g;
     for (const [ax, b] of [['h', this.hBar()], ['v', this.vBar()]]) {
       if (!b) continue;
-      g.fillStyle = T.sbTrack || '#111'; g.fillRect(b.x, b.y, b.w, b.h);
+      g.fillStyle = T.sbTrack || '#000'; g.fillRect(b.x, b.y, b.w, b.h);
       const t = this.thumbOf(ax, b);
       if (t.span <= 0) continue; // everything fits: no thumb
-      const active = this.sbDrag && this.sbDrag.ax === ax;
-      g.fillStyle = active ? (T.sbActive || '#ffde00') : (T.sbThumb || '#777');
-      const r = ax === 'h' ? [b.x + t.start + 1, b.y + 2, t.len - 2, b.h - 4] : [b.x + 2, b.y + t.start + 1, b.w - 4, t.len - 2];
-      if (T.gloss) { roundRect(g, ...r, 4); g.fill(); } else g.fillRect(...r);
+      const [x, y, w, h] = ax === 'h' ? [b.x + t.start, b.y, t.len, b.h] : [b.x, b.y + t.start, b.w, t.len];
+      const bw = T.sbBorderW ?? 1, hot = T.sbHover && (this.sbHot === ax || (this.sbDrag && this.sbDrag.ax === ax));
+      // the CSS thumb is a left-to-right gradient with a border drawn inside its box
+      const gr = g.createLinearGradient(x, 0, x + w, 0);
+      gr.addColorStop(0, T.sbA || '#000'); gr.addColorStop(1, T.sbB || T.sbA || '#000');
+      const r = Math.min(T.sbRadius || 0, w / 2, h / 2);
+      g.beginPath();
+      if (r > 0 && g.roundRect) g.roundRect(x + bw / 2, y + bw / 2, w - bw, h - bw, r); else g.rect(x + bw / 2, y + bw / 2, w - bw, h - bw);
+      g.fillStyle = gr; g.fill();
+      g.lineWidth = bw; g.strokeStyle = hot ? T.sbHover : (T.sbBorder || '#fff'); g.stroke();
     }
     const hb = this.hBar(), vb = this.vBar();
-    if (hb && vb) { g.fillStyle = T.sbTrack || '#111'; g.fillRect(vb.x, hb.y, vb.w, hb.h); }
+    if (hb && vb) { g.fillStyle = T.sbTrack || '#000'; g.fillRect(vb.x, hb.y, vb.w, hb.h); }
   }
+  // which scroll-bar thumb (if any) the mouse is over, for the pixel skin's hover outline
+  sbThumbAt(p) {
+    const hit = this.sbAt(p); if (!hit) return null;
+    const t = this.thumbOf(hit.ax, hit.b), c = hit.ax === 'h' ? p.x - hit.b.x : p.y - hit.b.y;
+    return t.span > 0 && c >= t.start && c <= t.start + t.len ? hit.ax : null;
+  }
+  setHot(ax) { if (this.sbHot !== ax) { this.sbHot = ax; if (T.sbHover) this.redraw(); } }
   frame(force) {
     if (!this.c.offsetParent) return;
     if (this.needs || force) { this.needs = false; this.draw(); }

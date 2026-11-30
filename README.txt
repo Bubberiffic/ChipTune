@@ -27,6 +27,9 @@ HOW IT WORKS (like FL Studio, but simpler)
                  Click to add a note, drag to move it, drag its right edge to resize it, and right-click to delete it.
                  Ctrl+drag selects a box. Arrow keys move or transpose (hold Shift for an octave).
                  Ctrl+C then Ctrl+V pastes right after the copied notes. Use the bottom lane for velocity.
+                 CHANGE INST gives notes a different instrument without redrawing them: pick a channel
+                 to move the selected notes (or all of this channel's notes in the pattern) there, or
+                 click COPY next to it to copy them and keep the originals. Ctrl+Z undoes it.
   PATTERNS       Short loops (1-16 bars). + NEW, - REMOVE, CLONE, RENAME and BARS are in the pattern bar.
                  - REMOVE also takes the pattern's clips out of the playlist; Ctrl+Z brings both back.
   SCROLLING      The piano roll and playlist have scroll bars (drag them, or click the track to jump).
@@ -84,6 +87,7 @@ SKINS
   EDIT > PREFERENCES (Ctrl+,) picks a skin. The default is Frutiger Aero in the classic black, white,
   yellow and orange colours. Also available: Pixel (classic flat look), Frutiger Aero Orange,
   Frutiger Aero Dark Green and Frutiger Aero Blue. Click a skin to preview it, then OK to keep it.
+  Scroll bars, buttons and sliders follow the chosen skin.
 
 KEYS
   Space play/stop    Ctrl+S save    Ctrl+Shift+S save as    Ctrl+O open    Ctrl+N new/demos
