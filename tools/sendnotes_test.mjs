@@ -48,18 +48,37 @@ for (const skin of ['aero-pixel', 'default', 'aero', 'aero-green', 'aero-blue'])
   console.log(skin.padEnd(11), 'pager thumb:', pager);
   await page.screenshot({ path: `${out}/sb_${skin}.png` });
 }
-// Black Aero play hover green / stop pressed red
+// Play: NOT green on hover, green while pressed and while playing, in every skin
+const isGreen = bg => /111, 214, 60|76, 255, 106/.test(bg);
+const bgOf = () => page.evaluate(() => { const c = getComputedStyle(document.querySelector('#playBtn')); return c.backgroundImage + ' ' + c.backgroundColor; });
+let playOk = true;
+for (const skin of ['aero-pixel', 'aero', 'aero-green', 'aero-blue', 'aero-lime', 'default']) {
+  await page.evaluate(s => { document.body.className = s === 'default' ? '' : 'aero' + (s === 'aero' ? '' : ' ' + s); }, skin);
+  const pb = await page.locator('#playBtn').boundingBox();
+  await page.mouse.move(pb.x + pb.width / 2, pb.y + pb.height / 2); await page.waitForTimeout(80);
+  const hov = await bgOf();
+  await page.mouse.down(); await page.waitForTimeout(80);
+  const held = await bgOf();
+  await page.evaluate(() => document.querySelector('#playBtn').dispatchEvent(new PointerEvent('pointerup'))); // release without clicking
+  await page.mouse.move(5, 5); await page.mouse.up(); await page.waitForTimeout(60);
+  await page.evaluate(() => document.querySelector('#playBtn').classList.add('on'));
+  const playing = await bgOf();
+  await page.evaluate(() => document.querySelector('#playBtn').classList.remove('on'));
+  const ok = !isGreen(hov) && isGreen(held) && isGreen(playing);
+  console.log(skin.padEnd(11), 'play hover green', isGreen(hov), '| held green', isGreen(held), '| playing green', isGreen(playing), ok ? 'ok' : 'FAIL');
+  if (skin === 'aero-pixel') await page.screenshot({ path: out + '/play_hover_check.png', clip: { x: 0, y: 50, width: 400, height: 50 } });
+  playOk = playOk && ok;
+}
+await page.mouse.move(5, 5);
 await page.evaluate(() => { document.body.className = 'aero aero-pixel'; });
-await page.hover('#playBtn'); await page.waitForTimeout(100);
-const playBg = await page.evaluate(() => getComputedStyle(document.querySelector('#playBtn')).backgroundImage);
 const stopBox = await page.locator('#stopBtn').boundingBox();
 await page.mouse.move(stopBox.x + stopBox.width / 2, stopBox.y + stopBox.height / 2); await page.mouse.down(); await page.waitForTimeout(100);
 const stopBg = await page.evaluate(() => getComputedStyle(document.querySelector('#stopBtn')).backgroundImage);
 await page.locator('#transport, #topbar, header').first().screenshot({ path: out + '/stop_pressed.png' }).catch(() => page.screenshot({ path: out + '/stop_pressed.png', clip: { x: 0, y: 0, width: 760, height: 120 } }));
 await page.mouse.up(); await page.waitForTimeout(100);
 const stopAfter = await page.evaluate(() => getComputedStyle(document.querySelector('#stopBtn')).backgroundImage);
-const green = /108, 214, 60|111, 214, 60/.test(playBg), red = /255, 74, 58/.test(stopBg), back = !/255, 74, 58/.test(stopAfter);
-console.log('play hover green', green, '| stop pressed red', red, '| stop released normal', back);
+const green = playOk, red = /255, 74, 58/.test(stopBg), back = !/255, 74, 58/.test(stopAfter);
+console.log('play rules', green, '| stop pressed red', red, '| stop released normal', back);
 const all = ok1 && ok2 && ok3 && ok4 && green && red && back;
 console.log(all ? 'ALL OK' : 'SOMETHING FAILED', [ok1, ok2, ok3, ok4, green, red, back].join(','));
 console.log('ERRORS:', errs.length ? errs.join('\n') : 'none');

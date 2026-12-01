@@ -42,7 +42,7 @@ input[type=range]:hover::-webkit-slider-thumb { background: var(--yel); }
 .seg { display: flex; }
 .seg button + button { border-left: none; }
 .big { font-size: 16px; width: 40px; height: 30px; }
-#playBtn.on { background: #4cff6a; border-color: #4cff6a; color: #000; } /* same flat green as the channel lights */
+#playBtn:active, #playBtn.on { background: #4cff6a; border-color: #4cff6a; color: #000; } /* same flat green as the channel lights */
 #stopBtn:active { background: var(--red); border-color: var(--red); color: #000; }
 .field { display: flex; align-items: center; gap: 6px; color: var(--dim); }
 #scope { border: 2px solid #fff; image-rendering: pixelated; }
@@ -326,7 +326,7 @@ body.aero .seg button { border-radius: 0; }
 body.aero .seg button:first-child { border-radius: 8px 0 0 8px; }
 body.aero .seg button:last-child { border-radius: 0 8px 8px 0; }
 body.aero .big { border-radius: 50%; width: 34px; height: 34px; font-size: 14px; }
-body.aero #playBtn.on { color: #fff; border-color: var(--play-border, #2d8a00); text-shadow: 0 1px 1px rgba(0,0,0,.5); background: var(--play-on, linear-gradient(180deg, #c8ffa0 0%, #6fd63c 48%, #3cb000 52%, #7ee04a 100%)); }
+body.aero #playBtn:active, body.aero #playBtn.on { color: #fff; border-color: var(--play-border, #2d8a00); text-shadow: 0 1px 1px rgba(0,0,0,.5); background: var(--play-on, linear-gradient(180deg, #c8ffa0 0%, #6fd63c 48%, #3cb000 52%, #7ee04a 100%)); }
 body.aero #barPager button { font-size: 12px; padding: 0 7px; }
 body.aero option, body.aero optgroup { background: var(--list-bg); color: var(--fg); font-family: 'Segoe UI', Tahoma, sans-serif; }
 body.aero input[type=number], body.aero input[type=text] { font: inherit; font-size: 12px; background: var(--in-bg); color: var(--fg); border: 1px solid var(--in-border); border-radius: 5px; box-shadow: inset 0 1px 2px var(--in-shadow); }
@@ -386,8 +386,9 @@ body.aero ::-webkit-scrollbar-thumb { background: var(--scroll); border: 1px sol
 body.aero #barPager::-webkit-scrollbar { background: transparent; height: 9px; }
 body.aero ::-webkit-scrollbar-thumb:horizontal { background: var(--scroll-h, var(--scroll)); }
 body.aero #barPager::-webkit-scrollbar-thumb { background: var(--scroll-h, var(--scroll)); border: 1px solid var(--btn-border); border-radius: 5px; }
-/* Black Aero: green Play like the other Aero skins. Every skin: Stop shows red while held */
-body.aero.aero-pixel #playBtn:hover, body.aero.aero-pixel #playBtn.on {
+/* Every skin: Play is green only while held down or while playing (hover keeps the normal button look);
+   Stop shows red while held. Black Aero adds a soft green glow. */
+body.aero.aero-pixel #playBtn:active, body.aero.aero-pixel #playBtn.on {
   color: #fff; border-color: #2d8a00; text-shadow: 0 1px 1px rgba(0,0,0,.5); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 0 8px rgba(110,214,60,.6);
   background: linear-gradient(180deg, #c8ffa0 0%, #6fd63c 48%, #3cb000 52%, #7ee04a 100%); }
 body.aero #stopBtn:active {
