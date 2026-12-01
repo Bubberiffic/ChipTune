@@ -1062,7 +1062,7 @@ async function exportDialog() {
 function helpDialog() {
   const rows = [
     ['SPACE', 'Play / stop'], ['PAT / SONG', 'Loop the current pattern, or play the playlist'],
-    ['CTRL+S / CTRL+SHIFT+S', 'Save / Save as'], ['CTRL+O', 'Open project'], ['CTRL+N', 'New project / demos'],
+    ['CTRL+S / CTRL+SHIFT+S', 'Save / Save as'], ['CTRL+O', 'Open project'], ['CTRL+N', TEMPLATES.length > 1 ? 'New project / demos' : 'New project'],
     ['CTRL+E', 'Export WAV'], ['CTRL+Z / CTRL+Y', 'Undo / Redo'], ['F5 / F7', 'Playlist / Piano roll'],
     ['Z..M, Q..P', 'Play the selected instrument with your keyboard'], ['PAGE UP / DOWN', 'Keyboard octave'],
     ['PIANO ROLL', 'Click: add note. Drag: move. Drag right edge: resize. Right-click: delete.'],
@@ -1074,7 +1074,7 @@ function helpDialog() {
   ];
   const t = el('table', { class: 'keys' }, ...rows.map(([a, b]) => el('tr', {}, el('td', {}, a), el('td', {}, b))));
   showModal(el('div', { style: 'width:900px' }, el('h2', {}, 'HOW TO MAKE MUSIC'), t,
-    el('p', { class: 'lbl', style: 'margin-top:14px' }, 'Tip: start from a demo (FILE > NEW), then swap presets. The THRONE ROOM presets are slow and echoey; the BATTLE KING presets are driven and dramatic.'),
+    el('p', { class: 'lbl', style: 'margin-top:14px' }, (TEMPLATES.length > 1 ? 'Tip: start from a demo (FILE > NEW), then swap presets.' : 'Tip: start a new project (FILE > NEW), then try different presets.') + ' The THRONE ROOM presets are slow and echoey; the BATTLE KING presets are driven and dramatic.'),
     el('div', { class: 'btns' }, el('button', { onclick: closeModal }, 'OK'))));
 }
 async function aboutDialog() {
@@ -1089,6 +1089,15 @@ async function aboutDialog() {
     el('p', { class: 'lbl' }, 'Exports: ' + (info.exports || '?')),
     el('div', { class: 'btns' }, el('button', { onclick: closeModal }, 'OK'))));
 }
+// Demo songs are optional: only builds that embed js/demos.js have them.
+async function loadDemos() {
+  try {
+    const info = await api.info();
+    if (!info.demos) return;
+    const { DEMOS } = await import('./demos.js');
+    TEMPLATES.push(...DEMOS);
+  } catch (e) { /* no demos in this build */ }
+}
 async function welcomeDialog() {
   const btn = (label, fn) => el('button', { style: 'display:block;width:100%;text-align:left;margin:6px 0;padding:6px 12px', onclick: () => { closeModal(); resumeAudio(); fn(); } }, label);
   showModal(el('div', { style: 'width:560px' },
@@ -1097,8 +1106,7 @@ async function welcomeDialog() {
     el('div', { style: 'margin-top:14px' },
       btn('\u25B6 START EMPTY', () => status('New empty project.')),
       btn('\u25B6 OPEN A SAVED PROJECT', openDialog),
-      btn('\u25B6 DEMO: LONELY THRONE  (slow, echoing)', () => { loadProject(TEMPLATES[1].make(), null); setMode('song'); status('Demo loaded. Press SPACE to listen.'); }),
-      btn('\u25B6 DEMO: FINAL SHOWDOWN  (fast battle)', () => { loadProject(TEMPLATES[2].make(), null); setMode('song'); status('Demo loaded. Press SPACE to listen.'); }),
+      ...TEMPLATES.slice(1).map(t => btn(`\u25B6 DEMO: ${t.name.toUpperCase()}  (${t.short})`, () => { loadProject(t.make(), null); setMode('song'); status('Demo loaded. Press SPACE to listen.'); })),
       btn('\u25B6 HOW DOES THIS WORK?', helpDialog))));
 }
 
@@ -1167,7 +1175,7 @@ function prefsDialog() {
 
 // ===================== menus =====================
 const MENUS = {
-  file: [['New / demos...', 'Ctrl+N', newDialog], ['Open...', 'Ctrl+O', openDialog], ['Save', 'Ctrl+S', save], ['Save as...', 'Ctrl+Shift+S', saveAs], '-',
+  file: [['New project...', 'Ctrl+N', newDialog], ['Open...', 'Ctrl+O', openDialog], ['Save', 'Ctrl+S', save], ['Save as...', 'Ctrl+Shift+S', saveAs], '-',
     ['Open file from anywhere...', '', () => $('#importFile').click()], ['Download a copy (.chiptune)', '', downloadCopy], '-',
     ['Import audio / soundfont...', '', () => pickAudio(f => importAudio(f, null))], ['Show samples folder', '', () => api.reveal('samples').catch(e => status(e.message))],
     ['Show soundfonts folder', '', () => api.reveal('soundfonts').catch(e => status(e.message))], '-',
@@ -1397,6 +1405,7 @@ async function boot() {
   try { await document.fonts.load('16px MMPixel'); } catch (e) { /* */ }
   wire();
   await loadPrefs();
+  await loadDemos();
   app.sel = app.project.channels[0]?.id; app.patId = app.project.patterns[0]?.id;
   await initAudio();
   setMode('pattern');

@@ -376,7 +376,9 @@ func handleSettings(w http.ResponseWriter, r *http.Request) {
 }
 
 func handleInfo(w http.ResponseWriter, r *http.Request) {
-	jsonOut(w, map[string]string{"version": version, "projects": projectsDir, "exports": exportsDir})
+	// demos.js is optional: the GitHub (ChipTune) build leaves it out, the MusicMaker build includes it.
+	_, err := fs.Stat(webFS, "web/js/demos.js")
+	jsonOut(w, map[string]any{"version": version, "projects": projectsDir, "exports": exportsDir, "demos": err == nil})
 }
 
 func handleBeat(w http.ResponseWriter, r *http.Request) {

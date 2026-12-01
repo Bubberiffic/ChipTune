@@ -51,13 +51,10 @@ SOUNDS
                  timpani, orchestra hit and battle drums
   FROM YOUR SAMPLE  Sample Pulse Lead is matched to Samples\Instrument_Sample.mp3: a 12.5% pulse tuned
                  +25 cents; long notes slide up into pitch and then get a 5 Hz vibrato, short notes stay
-                 clean (open Projects\Pulse Lead Demo to hear it). Also matched to Audio_Sample.mp3:
+                 clean. Also matched to Audio_Sample.mp3:
                  Slide Lead, Chord Stab, Tick Arp (60 Hz tracker arpeggio), Saw Lead, Triangle Bass, Pluck.
   EFFECTS        drive/distortion, bitcrusher (bits + sample-rate crush), echo (with tempo sync), tremolo,
                  a reverb send into a stone "throne room" hall (ROOM sets its size), and filters with envelopes.
-
-  The two demo songs ("Lonely Throne" and "Final Showdown") are original pieces written to show
-  off the presets. Start one from FILE > NEW and press SPACE.
 
 SAMPLES (YOUR OWN AUDIO)
   Drag audio files (WAV, MP3, OGG, FLAC, M4A) onto the window, or use FILE > IMPORT AUDIO AS INSTRUMENT,
@@ -90,7 +87,7 @@ SKINS
   Scroll bars, buttons and sliders follow the chosen skin.
 
 KEYS
-  Space play/stop    Ctrl+S save    Ctrl+Shift+S save as    Ctrl+O open    Ctrl+N new/demos
+  Space play/stop    Ctrl+S save    Ctrl+Shift+S save as    Ctrl+O open    Ctrl+N new project
   Ctrl+E export WAV  Ctrl+Z undo    Ctrl+Y redo             F5 playlist    F7 piano roll   F1 help
   Ctrl+, preferences
   Z S X D C V G B H N J M (and Q 2 W 3 E R ...) play the selected instrument; PgUp/PgDn change octave.
