@@ -18,6 +18,7 @@ const names = await page.$$eval('.skincard .skinname', els => els.map(e => e.tex
 console.log('skins:', names.join(' | '));
 check('pixel renamed and last', names[names.length - 1] === 'PIXEL' && !names.some(n => n.includes('CLASSIC')));
 check('light green listed', names.includes('FRUTIGER AERO LIGHT GREEN'));
+check('purple and crimson listed', names.includes('FRUTIGER AERO LIGHT PURPLE') && names.includes('FRUTIGER AERO CRIMSON') && names.length === 8);
 await page.locator('.skincard', { hasText: 'LIGHT GREEN' }).click(); await page.waitForTimeout(200);
 await page.screenshot({ path: out + '/prefs_lime.png' });
 await page.getByRole('button', { name: 'OK', exact: true }).click(); await page.waitForTimeout(300);
@@ -32,7 +33,7 @@ await page.waitForTimeout(300);
 await page.screenshot({ path: out + '/lime_full.png' });
 
 // horizontal canvas thumb: sample a column through the middle of the piano roll's horizontal thumb
-for (const skin of ['aero-lime', 'aero-pixel', 'aero', 'aero-green', 'aero-blue']) {
+for (const skin of ['aero-lime', 'aero-pixel', 'aero', 'aero-green', 'aero-blue', 'aero-purple', 'aero-crimson']) {
   await page.evaluate(s => import('/js/views.js').then(V => { document.body.className = 'aero' + (s === 'aero' ? '' : ' ' + s); V.setCanvasSkin(s); mmViews.pianoRoll.redraw(); }), skin);
   await page.waitForTimeout(150);
   const col = await page.evaluate(() => {
@@ -53,7 +54,7 @@ for (const skin of ['aero-lime', 'aero-pixel', 'aero', 'aero-green', 'aero-blue'
 }
 
 // Stop button red while the mouse is held, every skin
-for (const skin of ['aero-pixel', 'aero', 'aero-green', 'aero-blue', 'aero-lime', 'default']) {
+for (const skin of ['aero-pixel', 'aero', 'aero-green', 'aero-blue', 'aero-lime', 'aero-purple', 'aero-crimson', 'default']) {
   await page.evaluate(s => { document.body.className = s === 'default' ? '' : 'aero' + (s === 'aero' ? '' : ' ' + s); }, skin);
   const b = await page.locator('#stopBtn').boundingBox();
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(80);

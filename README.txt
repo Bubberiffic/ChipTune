@@ -85,8 +85,8 @@ PITCH & SCALE
 
 SKINS
   EDIT > PREFERENCES (Ctrl+,) picks a skin. The default is Frutiger Aero in the classic black, white,
-  yellow and orange colours. Also available: Frutiger Aero Orange, Dark Green, Blue and Light Green,
-  and Pixel (the classic flat look). Click a skin to preview it, then OK to keep it.
+  yellow and orange colours. Also available: Frutiger Aero Orange, Dark Green, Blue, Light Green,
+  Light Purple and Crimson, and Pixel (the classic flat look). Click a skin to preview it, then OK to keep it.
   Scroll bars, buttons and sliders follow the chosen skin.
 
 KEYS

@@ -166,7 +166,7 @@ body.aero #scaleSel { max-width: 150px; }
 }
 
 /* ======================= PREFERENCES: skin cards (both skins) ======================= */
-.skincards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.skincards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } /* 8 skins: 2 rows, so OK/CANCEL fit on a 768-high screen */
 .skincard { border: 2px solid #555; padding: 10px; cursor: pointer; }
 .skincard:hover { border-color: var(--yel); }
 .skincard.sel { border-color: var(--yel); box-shadow: 0 0 0 2px var(--yel); }
@@ -297,6 +297,53 @@ body.aero.aero-lime, .sv-lime {
   --list-bg: #fff; --clock: #1d8a26; --clock-shadow: 0 0 8px rgba(110,220,70,.85), 0 1px 0 #fff;
   --isec-bg: rgba(255,255,255,.5); --isec-border: rgba(100,180,70,.45);
   --logo: linear-gradient(180deg, #7ee05a, #1d8a26); --projname: #1d8a26; --scroll: linear-gradient(90deg, #e6ffd8, #8ede72); --scroll-h: linear-gradient(180deg, #e6ffd8, #8ede72);
+  --menubar: linear-gradient(180deg, rgba(255,255,255,.8), rgba(255,255,255,.35));
+}
+
+body.aero.aero-crimson, .sv-crimson {
+  --fg: #fbe8ec; --dim: #c9939e; --yel: #ff8fa3; --org: #ff8fa3; --red: #ff4a5a;
+  --sky: radial-gradient(ellipse 70% 40% at 50% -8%, rgba(255,150,170,.26), transparent 70%), radial-gradient(ellipse 120% 40% at 30% 112%, rgba(230,90,120,.16), transparent 60%), linear-gradient(180deg, #5a0c1e 0%, #420818 40%, #2c0510 70%, #4c0a1a 100%);
+  --sky-flat: #36060f;
+  --glass1: rgba(110,22,42,.72); --glass2: rgba(48,8,18,.66); --glass-border: rgba(255,160,180,.32); --glass-hi: rgba(255,255,255,.22);
+  --glass-shadow: rgba(0,0,0,.5); --glass-ring: rgba(255,110,140,.14);
+  --head1: rgba(200,80,110,.42); --head2: rgba(80,14,30,.2); --head-line: rgba(240,140,165,.25); --hd: #ffa0b4;
+  --btn: linear-gradient(180deg, #c0445e 0%, #9a1e3a 48%, #7a1028 52%, #961c38 100%); --btn-border: #45060f; --btn-text: #fff0f3; --btn-hi: rgba(255,255,255,.35);
+  --btn-h: linear-gradient(180deg, #d85a74 0%, #b02a48 48%, #8c1630 52%, #ac2844 100%); --btn-h-border: #ff8fa3; --glow: rgba(255,110,140,.6);
+  --on: linear-gradient(180deg, #ffd0d8 0%, #ff7088 48%, #f0304e 52%, #ff7a90 100%); --on-border: #7a0a1e; --on-text: #3a0010; --on-shadow: rgba(255,255,255,.4);
+  --in-bg: #2c0610; --in-border: #9a3048; --in-shadow: rgba(0,0,0,.4);
+  --track: linear-gradient(180deg, #22050c, #6a1428); --track-border: #9a3048;
+  --thumb: radial-gradient(circle at 35% 30%, #fff 0 2px, #ffc8d2 3px, #f0405c 70%, #8a0c22); --thumb-h: radial-gradient(circle at 35% 30%, #fff 0 2px, #ffe0e6 3px, #ff5a74 70%, #a0142c);
+  --step: linear-gradient(180deg, #5e1a2a, #3a0c18); --step-alt: linear-gradient(180deg, #501524, #2e0812); --step-border: #7a2a3c; --step-other: #c06a80;
+  --step-on: radial-gradient(circle at 50% 25%, #fff 0 2px, #ffd0d8 4px, #ff4a66 60%, #a0102c); --step-on-border: #7a0a1e; --step-glow: rgba(255,90,120,.7); --step-play: #ffe46a;
+  --sel-row: rgba(255,110,140,.2); --sel-text: #ffb0c0;
+  --menu-bg: rgba(48,8,18,.96); --menu-border: #9a3048; --hl: linear-gradient(180deg, #b02a48, #7a1028); --hl-text: #fff; --menu-sep: #5a1424;
+  --scrim: rgba(0,0,0,.45); --box: linear-gradient(180deg, rgba(100,20,40,.98), rgba(40,6,16,.96)); --box-border: rgba(255,160,180,.4);
+  --list-bg: #2c0610; --clock: #ff9aae; --clock-shadow: 0 0 10px rgba(255,90,120,.75);
+  --isec-bg: rgba(0,0,0,.2); --isec-border: rgba(240,140,165,.28);
+  --logo: linear-gradient(180deg, #ffd8e0, #f0405c); --projname: #ffb0c0; --scroll: linear-gradient(90deg, #7a1028, #b8405a); --scroll-h: linear-gradient(180deg, #b8405a, #7a1028);
+  --menubar: linear-gradient(180deg, rgba(150,40,64,.55), rgba(48,8,18,.45));
+}
+body.aero.aero-purple, .sv-purple {
+  --fg: #2e1a48; --dim: #7a6a94; --yel: #8a4ae0; --org: #8a4ae0; --red: #e0402a;
+  --sky: radial-gradient(ellipse 70% 45% at 50% -8%, rgba(255,255,255,.95), transparent 70%), radial-gradient(ellipse 120% 40% at 30% 112%, rgba(255,255,255,.6), transparent 60%), linear-gradient(180deg, #f4eaff 0%, #d6bcff 35%, #a87cf0 62%, #e2d0ff 100%);
+  --sky-flat: #c4a4f4;
+  --glass1: rgba(255,255,255,.82); --glass2: rgba(248,242,255,.62); --glass-border: rgba(255,255,255,.95); --glass-hi: #fff;
+  --glass-shadow: rgba(60,20,110,.26); --glass-ring: rgba(170,120,240,.22);
+  --head1: rgba(255,255,255,.95); --head2: rgba(232,216,255,.55); --head-line: rgba(140,100,200,.35); --hd: #7030c8;
+  --btn: linear-gradient(180deg, #fdfbff 0%, #f0e6ff 48%, #dcc8fb 52%, #ece0ff 100%); --btn-border: #a07cd8; --btn-text: #2e1a48; --btn-hi: #fff;
+  --btn-h: linear-gradient(180deg, #fbf8ff 0%, #ede0ff 48%, #c8a8f6 52%, #e2d2fc 100%); --btn-h-border: #8a4ae0; --glow: rgba(160,110,240,.7);
+  --on: linear-gradient(180deg, #e2ccff 0%, #a878f0 48%, #8a4ae0 52%, #b48af2 100%); --on-border: #5a20a8; --on-text: #fff; --on-shadow: rgba(40,0,80,.55);
+  --in-bg: #fff; --in-border: #b8a0e0; --in-shadow: rgba(60,20,110,.2);
+  --track: linear-gradient(180deg, #ddd0f0, #fff); --track-border: #b8a0e0;
+  --thumb: radial-gradient(circle at 35% 30%, #fff 0 2px, #e4d0ff 3px, #9a5ae8 70%, #5a20a8); --thumb-h: radial-gradient(circle at 35% 30%, #fff 0 2px, #f0e4ff 3px, #b07af0 70%, #6a2cbc);
+  --step: linear-gradient(180deg, #fff, #f0e8fc); --step-alt: linear-gradient(180deg, #f6f0ff, #e2d6f6); --step-border: #c4b0e4; --step-other: #b49ad8;
+  --step-on: radial-gradient(circle at 50% 25%, #fff 0 2px, #e8d8ff 4px, #a06aec 60%, #5a20a8); --step-on-border: #5a20a8; --step-glow: rgba(160,100,240,.8); --step-play: #ff7a00;
+  --sel-row: rgba(160,110,240,.3); --sel-text: #7030c8;
+  --menu-bg: rgba(252,248,255,.94); --menu-border: #c4b0e4; --hl: linear-gradient(180deg, #f0e6ff, #d4b8fa); --hl-text: #2e1a48; --menu-sep: #e4d8f4;
+  --scrim: rgba(50,10,100,.22); --box: linear-gradient(180deg, rgba(255,255,255,.97), rgba(246,240,255,.94)); --box-border: #fff;
+  --list-bg: #fff; --clock: #7030c8; --clock-shadow: 0 0 8px rgba(170,120,250,.85), 0 1px 0 #fff;
+  --isec-bg: rgba(255,255,255,.5); --isec-border: rgba(160,130,210,.45);
+  --logo: linear-gradient(180deg, #b48af2, #6a2cbc); --projname: #7030c8; --scroll: linear-gradient(90deg, #f2e8ff, #c4a0f6); --scroll-h: linear-gradient(180deg, #f2e8ff, #c4a0f6);
   --menubar: linear-gradient(180deg, rgba(255,255,255,.8), rgba(255,255,255,.35));
 }
 

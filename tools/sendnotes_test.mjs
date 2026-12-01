@@ -52,7 +52,7 @@ for (const skin of ['aero-pixel', 'default', 'aero', 'aero-green', 'aero-blue'])
 const isGreen = bg => /111, 214, 60|76, 255, 106/.test(bg);
 const bgOf = () => page.evaluate(() => { const c = getComputedStyle(document.querySelector('#playBtn')); return c.backgroundImage + ' ' + c.backgroundColor; });
 let playOk = true;
-for (const skin of ['aero-pixel', 'aero', 'aero-green', 'aero-blue', 'aero-lime', 'default']) {
+for (const skin of ['aero-pixel', 'aero', 'aero-green', 'aero-blue', 'aero-lime', 'aero-purple', 'aero-crimson', 'default']) {
   await page.evaluate(s => { document.body.className = s === 'default' ? '' : 'aero' + (s === 'aero' ? '' : ' ' + s); }, skin);
   const pb = await page.locator('#playBtn').boundingBox();
   await page.mouse.move(pb.x + pb.width / 2, pb.y + pb.height / 2); await page.waitForTimeout(80);

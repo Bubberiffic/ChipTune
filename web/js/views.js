@@ -73,6 +73,33 @@ SKINS['aero-lime'] = {
   scaleOut: 'rgba(20,70,10,0.10)', scaleRoot: 'rgba(36,160,46,0.14)', scaleIn: false,
   sbTrack: '#f7fff2', sbA: '#e6ffd8', sbB: '#8ede72', sbBorder: '#5cb048', sbBorderW: 1, sbHover: null, sbRadius: 6,
 };
+SKINS['aero-crimson'] = {
+  font: '600 13px "Segoe UI", Tahoma, sans-serif', fontSm: '600 10px "Segoe UI", Tahoma, sans-serif', gloss: true,
+  bg: '#260710', rowW: '#2e0a14', rowB: '#22060e', rowLine: '#3e1220', rowLineC: '#6e2238', outside: 'rgba(0,0,0,0.35)',
+  barLine: '#b0506a', beatLine: '#55182a', stepLine: '#36101c', patEnd: '#ff8fa3', ghost: 'rgba(255,200,210,0.14)',
+  selFill: '#ffffff', selStroke: '#ffe46a', noteShade: '#000', noteText: '#200008', play: '#ffe46a',
+  rulerBg: 'rgba(0,0,0,0)', rule: '#9a3048', rulerText: '#f8dce2', rulerDim: '#946070', keyW: '#f6e2e6', keyB: '#1e050c', keyBTip: '#4a1424',
+  keyHeld: '#ff8fa3', keyLine: '#c8a0aa', keyText: '#4a1424', stepMark: '#ff8fa3', dim: '#c9939e',
+  plRowA: '#2e0a14', plRowB: '#26070f', plRowLine: '#3e1220', plBar: '#7a2a3c', plBarDim: '#36101c',
+  headBg: 'rgba(0,0,0,0)', headLine: '#3e1220', headText: '#e0a8b4', accent: '#ff8fa3', songStart: '#ffe46a', curClip: '#ffffff', clipAlpha: 0.3,
+  scopeBg: '#1a040a', scopeFg: '#ff8fa3', waveBg: '#260710', waveMid: '#4a1424', glossAlpha: 0.14,
+  scaleOut: 'rgba(0,0,0,0.45)', scaleRoot: 'rgba(255,143,163,0.10)',
+  sbTrack: '#260710', sbA: '#7a1028', sbB: '#b8405a', sbBorder: '#45060f', sbBorderW: 1, sbHover: null, sbRadius: 6,
+  colors: ['#ff7a5a', '#ffe14a', '#ffa040', '#5ae0ff', '#6aa0ff', '#e07aff', '#7dff8a', '#f5e8ea'],
+};
+SKINS['aero-purple'] = {
+  font: '600 13px "Segoe UI", Tahoma, sans-serif', fontSm: '600 10px "Segoe UI", Tahoma, sans-serif', gloss: true,
+  bg: '#fbf8ff', rowW: '#fbf8ff', rowB: '#f1eafb', rowLine: '#e0d4f0', rowLineC: '#b8a0dc', outside: 'rgba(50,10,100,0.07)',
+  barLine: '#9a74d4', beatLine: '#d8c8ee', stepLine: '#ebe2f6', patEnd: '#8a4ae0', ghost: 'rgba(90,40,160,0.14)',
+  selFill: '#ffffff', selStroke: '#6a2cbc', noteShade: '#000', noteText: '#1e0c36', play: '#ff7a00',
+  rulerBg: 'rgba(0,0,0,0)', rule: '#b49ad8', rulerText: '#2e1a48', rulerDim: '#9a8ab4', keyW: '#ffffff', keyB: '#2a1a40', keyBTip: '#4e3a6a',
+  keyHeld: '#c4a0f6', keyLine: '#e0d4f0', keyText: '#6a5a84', stepMark: '#8a4ae0', dim: '#7a6a94',
+  plRowA: '#fbf8ff', plRowB: '#f3ecfc', plRowLine: '#e0d4f0', plBar: '#b49ad8', plBarDim: '#e8def4',
+  headBg: 'rgba(0,0,0,0)', headLine: '#e0d4f0', headText: '#6a5a84', accent: '#8a4ae0', songStart: '#ff7a00', curClip: '#1e0c36', clipAlpha: 0.35,
+  scopeBg: '#f6f0ff', scopeFg: '#8a4ae0', waveBg: '#fbf8ff', waveMid: '#e0d4f0', colors: AERO_COLORS,
+  scaleOut: 'rgba(50,10,100,0.10)', scaleRoot: 'rgba(138,74,224,0.14)', scaleIn: false,
+  sbTrack: '#fbf8ff', sbA: '#f2e8ff', sbB: '#c4a0f6', sbBorder: '#a07cd8', sbBorderW: 1, sbHover: null, sbRadius: 6,
+};
 // Frutiger Aero shapes and gloss, but the pixel skin's black/white/yellow/orange colours.
 SKINS['aero-pixel'] = { ...SKINS.default, font: '600 13px "Segoe UI", Tahoma, sans-serif', fontSm: '600 10px "Segoe UI", Tahoma, sans-serif',
   gloss: true, glossAlpha: 0.22, rulerBg: 'rgba(0,0,0,0)', headBg: 'rgba(0,0,0,0)', rule: '#555', clipAlpha: 0.26,

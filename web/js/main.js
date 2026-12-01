@@ -1109,6 +1109,8 @@ const SKIN_LIST = [
   { id: 'aero-green', name: 'FRUTIGER AERO DARK GREEN', desc: 'Dark emerald glass with glowing lime highlights.', sv: 'sv-green' },
   { id: 'aero-blue', name: 'FRUTIGER AERO BLUE', desc: 'Classic sky-blue glass, white panels, aqua buttons.', sv: 'sv-blue' },
   { id: 'aero-lime', name: 'FRUTIGER AERO LIGHT GREEN', desc: 'Bright spring-green glass, white panels, grassy buttons.', sv: 'sv-lime' },
+  { id: 'aero-purple', name: 'FRUTIGER AERO LIGHT PURPLE', desc: 'Soft lavender glass, white panels, violet buttons.', sv: 'sv-purple' },
+  { id: 'aero-crimson', name: 'FRUTIGER AERO CRIMSON', desc: 'Deep crimson glass with glowing rose-red highlights.', sv: 'sv-crimson' },
   { id: 'default', name: 'PIXEL', desc: 'The original flat black and white 8-bit pixel look.' },
 ];
 app.prefs = { skin: 'aero-pixel' };
@@ -1119,6 +1121,8 @@ function applySkin(id) {
   document.body.classList.toggle('aero-green', id === 'aero-green');
   document.body.classList.toggle('aero-blue', id === 'aero-blue');
   document.body.classList.toggle('aero-lime', id === 'aero-lime');
+  document.body.classList.toggle('aero-purple', id === 'aero-purple');
+  document.body.classList.toggle('aero-crimson', id === 'aero-crimson');
   document.body.classList.toggle('aero-pixel', id === 'aero-pixel');
   setCanvasSkin(id);
   pianoRoll.resize(); playlist.resize();
@@ -1152,7 +1156,7 @@ function prefsDialog() {
   }
   paint();
   let saved = false;
-  showModal(el('div', { style: 'width:860px' }, el('h2', {}, 'PREFERENCES'),
+  showModal(el('div', { style: 'width:min(1080px, calc(100vw - 120px))' }, el('h2', {}, 'PREFERENCES'),
     el('p', {}, 'SKIN'), cards,
     el('p', { class: 'lbl', style: 'margin-top:10px' }, 'Click a skin to preview it. It only changes the look; your songs sound the same.'),
     el('div', { class: 'btns' },
