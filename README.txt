@@ -30,6 +30,13 @@ HOW IT WORKS (like FL Studio, but simpler)
                  CHANGE INSTRUMENT gives notes a different instrument without redrawing them: pick a
                  channel to move the selected notes (or all of this channel's notes in the pattern) there,
                  or click COPY next to it to copy them and keep the originals. Ctrl+Z undoes it.
+                 SLIDE notes work like FL Studio's. Turn on SLIDE in the toolbar and new notes become
+                 slide notes (drawn see-through, with a triangle at the start); Alt+click any note to
+                 switch it between slide and normal. A slide note makes no sound itself: the notes
+                 already playing on that channel when it starts bend to its pitch, taking as long as the
+                 slide note is, and stay there. With a chord, every note bends by the same amount (from
+                 the highest note to the slide note), so the chord keeps its shape. Chain several slide
+                 notes over one long note to make it wander.
   PATTERNS       Short loops (1-16 bars). + NEW, - REMOVE, CLONE, RENAME and BARS are in the pattern bar.
                  - REMOVE also takes the pattern's clips out of the playlist; Ctrl+Z brings both back.
   SCROLLING      The piano roll and playlist have scroll bars (drag them, or click the track to jump).

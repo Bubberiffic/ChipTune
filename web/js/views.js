@@ -234,6 +234,7 @@ export class PianoRoll extends CanvasView {
     this.sx = 0; this.sy = null;
     this.sel = new Set();
     this.snap = 1; this.lastLen = 2;
+    this.slideMode = false; // SLIDE toggle: new notes are FL-style slide notes
     this.drag = null; this.clip = null; this.pasteOffset = 0;
   }
   get gridH() { return this.H - this.rulerH - this.velH - this.sbH; }
@@ -340,6 +341,7 @@ export class PianoRoll extends CanvasView {
       const x = this.xOf(n.s), y = this.yOf(n.p), w = Math.max(3, n.l * this.zx);
       if (x > W || x + w < gx || y < gy - this.rowH || y > gy + gh) continue;
       const selected = this.sel.has(n);
+      if (n.sl) { this.drawSlideNote(g, n, x, y, w, col, selected); labels.push({ n, x, y, w, selected, slide: true }); continue; }
       g.fillStyle = selected ? T.selFill : col;
       g.fillRect(x + 1, y + 1, w - 1, this.rowH - 1);
       g.fillStyle = T.noteShade;
@@ -360,10 +362,10 @@ export class PianoRoll extends CanvasView {
       const wf = g.measureText(full).width, wl = g.measureText(letter).width;
       const ty = L.y + this.rowH / 2 + 1;
       // inside: start after any tag that spills onto this note
-      const sx = Math.max(L.x + 4, (rowEnd.get(L.n.p) ?? -1e9) + 2), inner = L.x + L.w - 3 - sx;
+      const sx = Math.max(L.x + (L.slide ? this.rowH + 1 : 4), (rowEnd.get(L.n.p) ?? -1e9) + 2), inner = L.x + L.w - 3 - sx;
       if (inner >= wl) {
         const txt = inner >= wf ? full : letter;
-        g.fillStyle = T.noteText; g.fillText(txt, sx, ty);
+        g.fillStyle = L.slide ? (L.selected ? T.selStroke : col) : T.noteText; g.fillText(txt, sx, ty);
         rowEnd.set(L.n.p, sx + g.measureText(txt).width);
         return;
       }
@@ -439,6 +441,28 @@ export class PianoRoll extends CanvasView {
     this.drawBars();
   }
 
+  // Slide notes: see-through body with a dashed outline and a solid slide triangle at the start.
+  drawSlideNote(g, n, x, y, w, col, selected) {
+    const h = this.rowH - 1, x1 = x + 1, y1 = y + 1, w1 = w - 1;
+    g.globalAlpha = 0.38; g.fillStyle = selected ? T.selFill : col; g.fillRect(x1, y1, w1, h); g.globalAlpha = 1;
+    const tw = Math.min(w1, h);
+    g.fillStyle = selected ? T.selFill : col;
+    g.beginPath(); g.moveTo(x1, y1 + h); g.lineTo(x1 + tw, y1 + h); g.lineTo(x1 + tw, y1); g.closePath(); g.fill();
+    g.strokeStyle = selected ? T.selStroke : col; g.lineWidth = selected ? 2 : 1;
+    g.setLineDash([3, 2]); g.strokeRect(x1 + 0.5, y1 + 0.5, w1 - 1, h - 1); g.setLineDash([]);
+  }
+  // Alt+click: switch a note (or the whole selection it belongs to) between slide and normal
+  toggleSlide(hit) {
+    const app = this.app;
+    const targets = this.sel.has(hit) && this.sel.size > 1 ? [...this.sel] : [hit];
+    const on = !hit.sl;
+    app.snapshot();
+    for (const n of targets) { if (on) n.sl = true; else delete n.sl; }
+    if (!this.sel.has(hit)) { this.sel.clear(); this.sel.add(hit); }
+    app.changed('notes');
+    app.status(`${targets.length} note${targets.length > 1 ? 's' : ''} set to ${on ? 'SLIDE (bends the notes it overlaps; silent on its own)' : 'normal'}.`);
+  }
+
   onDown(e, { x, y }) {
     const app = this.app;
     const gy = this.rulerH, gh = this.gridH;
@@ -457,6 +481,7 @@ export class PianoRoll extends CanvasView {
       return;
     }
     if (e.ctrlKey || e.metaKey) { this.drag = { type: 'box', x0: x, y0: y, x1: x, y1: y, add: e.shiftKey }; return; }
+    if (hit && e.altKey) { e.preventDefault(); this.toggleSlide(hit); return; }
     if (hit) {
       const right = x > this.xOf(hit.s + hit.l) - 6;
       if (!this.sel.has(hit)) { if (!e.shiftKey) this.sel.clear(); this.sel.add(hit); }
@@ -467,6 +492,7 @@ export class PianoRoll extends CanvasView {
     } else {
       app.snapshot();
       const n = { s: this.snapFloor(step), l: this.lastLen, p: pitch, v: 0.8 };
+      if (this.slideMode) n.sl = true;
       notes.push(n);
       if (!e.shiftKey) this.sel.clear();
       this.sel.add(n);

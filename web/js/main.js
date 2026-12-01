@@ -1068,6 +1068,7 @@ function helpDialog() {
     ['PIANO ROLL', 'Click: add note. Drag: move. Drag right edge: resize. Right-click: delete.'],
     ['', 'Ctrl+drag: box select. Arrows: move/transpose (Shift = octave). Ctrl+C / Ctrl+V: copy, paste after.'],
     ['', 'Ctrl+wheel: zoom. Shift+wheel: scroll sideways. Bottom lane: drag velocity.'],
+    ['', 'SLIDE: new notes are slide notes (like FL Studio). Alt+click a note: switch slide / normal.'],
     ['CHANNEL RACK', 'Click/drag steps to paint drums. LED: mute (right-click: solo). Double-click name: rename.'],
     ['PLAYLIST', 'Click: place current pattern. Drag: move. Right-click: remove. Double-click: edit. Click ruler: start point.'],
     ['SLIDERS', 'Double-click any instrument slider to reset it.'],
@@ -1356,6 +1357,11 @@ function wire() {
   document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
   $('#snapSel').addEventListener('change', () => { pianoRoll.snap = +$('#snapSel').value; pianoRoll.lastLen = Math.max(pianoRoll.snap, pianoRoll.lastLen >= pianoRoll.snap ? pianoRoll.lastLen : pianoRoll.snap); $('#snapSel').blur(); });
   $('#sendNotes').addEventListener('click', e => sendNotesMenu(e.currentTarget));
+  $('#slideBtn').addEventListener('click', () => {
+    pianoRoll.slideMode = !pianoRoll.slideMode;
+    $('#slideBtn').classList.toggle('on', pianoRoll.slideMode);
+    status(pianoRoll.slideMode ? 'SLIDE on: new notes are slide notes. Place one over a playing note to bend it to that pitch (the slide note\'s length = glide time).' : 'SLIDE off: new notes are normal notes. Alt+click any note to switch it.');
+  });
   $('#ghostBtn').addEventListener('click', () => { app.showGhosts = !app.showGhosts; $('#ghostBtn').classList.toggle('on', app.showGhosts); pianoRoll.redraw(); });
   $('#clearNotes').addEventListener('click', () => {
     const ch = app.selChannel(), pat = app.curPattern(); if (!ch || !pat) return;

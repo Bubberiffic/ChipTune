@@ -224,7 +224,9 @@ export class Engine {
 
   // ---------- voices ----------
   // Schedules one note. dur=null means "live" (held until release()).
-  scheduleNote(ch, pitch, t, dur, vel = 0.8) {
+  // slides: optional FL-style slide-note bends for this voice, [{at, dur, semi}] in seconds from t;
+  // semi is the total offset from the note's own pitch once that slide is done.
+  scheduleNote(ch, pitch, t, dur, vel = 0.8, slides = null) {
     const ctx = this.ctx;
     const strip = this.strips.get(ch.id);
     if (!strip) return null;
@@ -319,6 +321,15 @@ export class Engine {
           if (inst.pitchLin) src.detune.linearRampToValueAtTime(baseDet, t + Math.max(0.003, inst.pitchTime));
           else src.detune.setTargetAtTime(baseDet, t, Math.max(0.003, inst.pitchTime) / 3);
         } else src.detune.value = baseDet;
+        if (slides && slides.length && !live) {
+          let prev = 0;
+          for (const sl of slides) {
+            const t1 = t + Math.max(0, sl.at), t2 = t1 + Math.max(0.005, sl.dur);
+            src.detune.setValueAtTime(baseDet + prev * 100, t1);
+            src.detune.linearRampToValueAtTime(baseDet + sl.semi * 100, t2);
+            prev = sl.semi;
+          }
+        }
         if (lg) lg.connect(src.detune);
       }
       if (arp.length > 1) {
@@ -462,7 +473,7 @@ export function buildEvents(project, mode, patId) {
       if (!ch) continue;
       for (const n of pat.notes[cid]) {
         if (n.s >= limit) continue;
-        ev.push({ s: n.s + off, l: Math.min(n.l, limit - n.s), p: n.p, v: n.v ?? 0.8, ch });
+        ev.push({ s: n.s + off, l: Math.min(n.l, limit - n.s), p: n.p, v: n.v ?? 0.8, ch, sl: !!n.sl });
       }
     }
   };
@@ -482,7 +493,43 @@ export function buildEvents(project, mode, patId) {
     if (pat) { len = patternLen(pat); addPat(pat, 0, len); }
   }
   ev.sort((a, b) => a.s - b.s);
-  return { events: ev, len };
+  return { events: applySlides(ev), len };
+}
+
+// FL Studio-style slide notes. A slide note makes no sound of its own: every normal note on the same
+// channel that is sounding when it starts bends to it over the slide note's length, then stays there.
+// The bend is the distance from the highest sounding note to the slide note, so chords keep their shape.
+// Slide notes that start while nothing is sounding on their channel are silent, as in FL Studio.
+// Normal notes get .slides = [{s, l, semi}] (steps; semi = offset from the note's own pitch).
+export function applySlides(ev) {
+  if (!ev.some(e => e.sl)) return ev;
+  const byCh = new Map();
+  for (const e of ev) { if (!byCh.has(e.ch)) byCh.set(e.ch, []); byCh.get(e.ch).push(e); }
+  for (const list of byCh.values()) {
+    const slides = list.filter(e => e.sl);
+    if (!slides.length) continue;
+    const notes = list.filter(e => !e.sl);
+    for (const n of notes) n.cur = n.p;
+    for (const sn of slides) { // already in time order
+      const on = notes.filter(n => n.s <= sn.s && sn.s < n.s + n.l);
+      if (!on.length) continue;
+      const shift = sn.p - Math.max(...on.map(n => n.cur));
+      for (const n of on) {
+        n.cur += shift;
+        (n.slides || (n.slides = [])).push({ s: sn.s, l: sn.l, semi: n.cur - n.p });
+      }
+    }
+  }
+  return ev.filter(e => !e.sl);
+}
+// seconds from the note's start to each slide, with swing applied the same way as note starts
+function slideTimes(e, stepDur, swing) {
+  if (!e.slides) return null;
+  const t0 = stepTime(e.s, stepDur, swing);
+  return e.slides.map(x => {
+    const a = stepTime(x.s, stepDur, swing);
+    return { at: a - t0, dur: stepTime(x.s + x.l, stepDur, swing) - a, semi: x.semi };
+  });
 }
 
 export class Transport {
@@ -541,7 +588,7 @@ export class Transport {
         for (let i = this.lowerBound(this.schedPos); i < this.events.length && this.events[i].s < upto; i++) {
           const e = this.events[i];
           const time = this.loopStart + stepTime(e.s, this.stepDur, this.swing);
-          this.engine.scheduleNote(e.ch, e.p, time, e.l * this.stepDur * 0.98, e.v);
+          this.engine.scheduleNote(e.ch, e.p, time, e.l * this.stepDur * 0.98, e.v, slideTimes(e, this.stepDur, this.swing));
         }
         this.schedPos = upto;
       }
@@ -582,7 +629,7 @@ export async function renderOffline(project, mode, patId, sampleRate = 44100) {
   await eng.init();
   eng.syncChannels(project);
   for (const e of events) {
-    eng.scheduleNote(e.ch, e.p, 0.02 + stepTime(e.s, stepDur, project.swing || 0), e.l * stepDur * 0.98, e.v);
+    eng.scheduleNote(e.ch, e.p, 0.02 + stepTime(e.s, stepDur, project.swing || 0), e.l * stepDur * 0.98, e.v, slideTimes(e, stepDur, project.swing || 0));
   }
   return off.startRendering();
 }
