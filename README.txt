@@ -88,6 +88,19 @@ SOUNDFONTS (.SF2 AND .DLS)
   all work on soundfont channels. Drum kits (bank 128) put a different drum on each key.
   Tip: Windows includes a General MIDI DLS set: C:\Windows\System32\drivers\gm.dls
 
+IMPORT TRACKER SONGS  (FILE > Import tracker module, the start screen, or drag the file in)
+  Opens .mod (ProTracker / Soundtracker), .xm (FastTracker 2), .it (Impulse Tracker) and .ftm (FamiTracker)
+  songs as a new project. Each instrument becomes a channel, the song is cut into patterns (repeated parts
+  reuse one pattern) laid out in the playlist, and the module's samples are saved as WAV files in Samples\.
+  FamiTracker channels become ChipTune's NES pulse, triangle and noise sounds (duty, volume envelope and
+  looping arpeggios carried over); its DPCM samples become sampler channels. If an .ftm holds several
+  songs, you pick one.
+  Carried over: notes, volumes, samples with their loops, speed and tempo changes, pattern jumps and
+  breaks, note cut / delay, key-off, and tone portamento (as SLIDE notes).
+  Approximated or left out: vibrato, arpeggio and slide effects, panning, sample offsets and pattern loops;
+  XM / IT volume envelopes become attack-decay-sustain-release; FDS, N163 and VRC7 sounds use simple
+  stand-in waves. The BPM comes from the song's starting speed (one tracker row = one step).
+
 PITCH & SCALE
   TRANSPOSE / TUNE (top bar)  shift the whole song by semitones / cents.
   TRANSPOSE / TUNE (VOICE)    shift one instrument by semitones / cents.

@@ -473,7 +473,9 @@ export function buildEvents(project, mode, patId) {
       if (!ch) continue;
       for (const n of pat.notes[cid]) {
         if (n.s >= limit) continue;
-        ev.push({ s: n.s + off, l: Math.min(n.l, limit - n.s), p: n.p, v: n.v ?? 0.8, ch, sl: !!n.sl });
+        // pat.ring (set on patterns imported from tracker modules): notes keep sounding past the
+        // pattern's end, the way a tracker sample keeps playing into the next pattern
+        ev.push({ s: n.s + off, l: pat.ring ? n.l : Math.min(n.l, limit - n.s), p: n.p, v: n.v ?? 0.8, ch, sl: !!n.sl });
       }
     }
   };

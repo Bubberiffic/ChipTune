@@ -1,6 +1,7 @@
 // ChipTune - main application wiring.
 import { Engine, Transport, renderOffline, encodeWav } from './engine.js';
 import { PRESETS, PRESET_CATEGORIES, WAVES, COLORS, makeInst, presetInfo, DEFAULT_INST, samplerInst, soundfontInst } from './presets.js';
+import { isModuleFile, readModule, moduleToProject, moduleSongs } from './modules.js';
 import { isSoundfontFile, addFontBytes, getFont, loadFont, findPreset, presetLabel } from './soundfont.js';
 import { setDecodeContext, loadSample, sampleInfo, addSampleBytes, detectPitch, isAudioFile, ensureProjectSamples } from './samples.js';
 import { newProject, normalizeProject, addChannel, addPattern, TEMPLATES, noteName, uid, SCALES, KEY_NAMES, nearestInScale } from './project.js';
@@ -1016,6 +1017,7 @@ function downloadCopy() {
 $('#importFile').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f) return;
+  if (isModuleFile(f.name)) { importModule(f); return; }
   if (!await confirmDiscard()) return;
   try {
     const data = JSON.parse(await f.text());
@@ -1025,6 +1027,49 @@ $('#importFile').addEventListener('change', async e => {
     status('Imported. Save it to keep it in your projects folder.');
   } catch (err) { status('That file could not be read: ' + err.message); }
 });
+// ---- tracker modules (.mod .xm .it .ftm) -> a new ChipTune project
+function pickModule() {
+  const inp = $('#moduleFile');
+  inp.onchange = () => { const f = inp.files[0]; inp.value = ''; if (f) importModule(f); };
+  inp.click();
+}
+function chooseSong(names) {
+  return new Promise(resolve => {
+    const pick = i => { resolve(i); closeModal(); }; // resolve first: closing the dialog also reports a cancel
+    showModal(el('div', { style: 'width:480px' }, el('h2', {}, 'WHICH SONG?'),
+      el('p', {}, 'This FamiTracker module holds ' + names.length + ' songs. Pick one to import:'),
+      el('div', { style: 'margin-top:10px;max-height:50vh;overflow:auto' }, ...names.map((n, i) =>
+        el('button', { style: 'display:block;width:100%;text-align:left;margin:5px 0;padding:6px 12px', onclick: () => pick(i) }, `${i + 1}.  ${n || 'Untitled'}`))),
+      el('div', { class: 'btns' }, el('button', { onclick: () => pick(-1) }, 'CANCEL'))), () => resolve(-1));
+  });
+}
+async function importModule(file) {
+  if (!await confirmDiscard()) return;
+  const base = cleanName(file.name.replace(/\.[^.]+$/, '')) || 'Module';
+  try {
+    status('Reading ' + file.name + '...');
+    const buf = await file.arrayBuffer();
+    let track = 0;
+    const songs = moduleSongs(file.name, buf);
+    if (songs) { track = await chooseSong(songs); if (track < 0) { status('Import cancelled.'); return; } }
+    const res = moduleToProject(readModule(file.name, buf, { track }), base);
+    resumeAudio();
+    let n = 0;
+    for (const s of res.samples) { // the module's samples go into the Samples folder as WAV files
+      status(`Saving samples... ${++n}/${res.samples.length}`);
+      const saved = await api.uploadSample(s.file, new Blob([s.wav]));
+      if (saved.name !== s.file) s.ch.inst.sample = saved.name;
+      await addSampleBytes(saved.name, s.wav.slice(0));
+    }
+    loadProject(res.project, null);
+    app.project.name = res.project.name || base;
+    app.dirty = true; updateTitle();
+    setMode('song'); showTab('playlist');
+    const i = res.info, mins = Math.floor(i.seconds / 60), secs = Math.round(i.seconds % 60);
+    status(`Imported ${i.format} "${app.project.name}": ${i.channels} instrument${i.channels === 1 ? '' : 's'}, ${i.patterns} pattern${i.patterns === 1 ? '' : 's'}, ${mins}:${String(secs).padStart(2, '0')} at ${app.project.bpm} BPM.` +
+      (i.warnings.length ? ' Note: ' + i.warnings.join('; ') + '.' : '') + ' Press SPACE to play, Ctrl+S to save.');
+  } catch (err) { status('Could not import ' + file.name + ': ' + err.message); console.warn(err); }
+}
 async function exportDialog() {
   const name = el('input', { type: 'text', value: cleanName(app.fileName || app.project.name || 'My Song'), style: 'width:100%' });
   const scope = el('select');
@@ -1069,6 +1114,7 @@ function helpDialog() {
     ['', 'Ctrl+drag: box select. Arrows: move/transpose (Shift = octave). Ctrl+C / Ctrl+V: copy, paste after.'],
     ['', 'Ctrl+wheel: zoom. Shift+wheel: scroll sideways. Bottom lane: drag velocity.'],
     ['', 'SLIDE: new notes are slide notes (like FL Studio). Alt+click a note: switch slide / normal.'],
+    ['', 'Tracker songs (FTM, IT, MOD, XM): FILE > Import tracker module, or drag the file in.'],
     ['CHANNEL RACK', 'Click/drag steps to paint drums. LED: mute (right-click: solo). Double-click name: rename.'],
     ['PLAYLIST', 'Click: place current pattern. Drag: move. Right-click: remove. Double-click: edit. Click ruler: start point.'],
     ['SLIDERS', 'Double-click any instrument slider to reset it.'],
@@ -1107,6 +1153,7 @@ async function welcomeDialog() {
     el('div', { style: 'margin-top:14px' },
       btn('\u25B6 START EMPTY', () => status('New empty project.')),
       btn('\u25B6 OPEN A SAVED PROJECT', openDialog),
+      btn('\u25B6 IMPORT A TRACKER SONG  (FTM, IT, MOD, XM)', pickModule),
       ...TEMPLATES.slice(1).map(t => btn(`\u25B6 DEMO: ${t.name.toUpperCase()}  (${t.short})`, () => { loadProject(t.make(), null); setMode('song'); status('Demo loaded. Press SPACE to listen.'); })),
       btn('\u25B6 HOW DOES THIS WORK?', helpDialog))));
 }
@@ -1178,7 +1225,7 @@ function prefsDialog() {
 const MENUS = {
   file: [['New project...', 'Ctrl+N', newDialog], ['Open...', 'Ctrl+O', openDialog], ['Save', 'Ctrl+S', save], ['Save as...', 'Ctrl+Shift+S', saveAs], '-',
     ['Open file from anywhere...', '', () => $('#importFile').click()], ['Download a copy (.chiptune)', '', downloadCopy], '-',
-    ['Import audio / soundfont...', '', () => pickAudio(f => importAudio(f, null))], ['Show samples folder', '', () => api.reveal('samples').catch(e => status(e.message))],
+    ['Import audio / soundfont...', '', () => pickAudio(f => importAudio(f, null))], ['Import tracker module (FTM, IT, MOD, XM)...', '', pickModule], ['Show samples folder', '', () => api.reveal('samples').catch(e => status(e.message))],
     ['Show soundfonts folder', '', () => api.reveal('soundfonts').catch(e => status(e.message))], '-',
     ['Export WAV...', 'Ctrl+E', exportDialog], '-',
     ['Show projects folder', '', () => api.reveal('projects').catch(e => status('' + e.message))],
@@ -1335,9 +1382,11 @@ function wire() {
     const files = [...(e.dataTransfer?.files || [])];
     if (!files.length) return;
     e.preventDefault();
+    const mod = files.find(f => isModuleFile(f.name));
+    if (mod) { importModule(mod); return; }
     const audio = files.filter(f => isAudioFile(f.name) || isSoundfontFile(f.name));
     if (audio.length) importAudio(audio, null);
-    else status('Drop audio files (WAV, MP3, OGG, FLAC, M4A) or SoundFonts (SF2, DLS) to turn them into instruments.');
+    else status('Drop audio files (WAV, MP3, OGG, FLAC, M4A), SoundFonts (SF2, DLS) or tracker songs (FTM, IT, MOD, XM).');
   });
   bindLive($('#swing'), v => { app.project.swing = v; app.transport?.setTempo(app.project.bpm, v); changed('master', true); });
   bindLive($('#room'), v => { app.project.reverbDecay = v; changed('master', true); });
