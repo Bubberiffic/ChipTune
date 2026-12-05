@@ -9,7 +9,14 @@ RUN IT
   If Windows shows "Windows protected your PC", click "More info" and then "Run anyway".
   The program is unsigned, which is normal for home-made programs.
 
-WHERE YOUR FILES GO (created next to ChipTune.exe)
+  LINUX: use ChipTune-x86_64.AppImage. Make it executable once (right-click > Properties >
+  "Allow executing file as program", or: chmod +x ChipTune-x86_64.AppImage), then double-click it.
+  Nothing needs installing, not even FUSE. It opens in its own window when Chrome, Chromium, Edge,
+  Brave or Vivaldi is installed, and in a tab of your normal browser otherwise (then closing that
+  tab quits it).
+
+WHERE YOUR FILES GO (created next to ChipTune.exe, or next to the AppImage on Linux;
+  if that folder is read-only, in Documents/ChipTune instead)
   Projects\          your songs (.chiptune; older .mmproj files open too). Ctrl+S saves here.
   Projects\backups\  the previous version of each song, kept every time you save
   Exports\           rendered .wav files (FILE > EXPORT WAV, or Ctrl+E)
@@ -100,5 +107,8 @@ KEYS
   Z S X D C V G B H N J M (and Q 2 W 3 E R ...) play the selected instrument; PgUp/PgDn change octave.
 
 SOURCE
-  ChipTune-source.zip holds the full source (Go + HTML/JS). To rebuild:
-    GOOS=windows go build -ldflags "-H windowsgui" -o ChipTune.exe .
+  The source is Go + HTML/JS (ChipTune-source.zip, or the GitHub repo). To rebuild with Go:
+    Windows:  GOOS=windows go build -trimpath -ldflags "-H windowsgui -s -w" -o ChipTune.exe .
+    Linux:    CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags "-s -w" -o chiptune-linux .
+              go run ./tools/mkappimage -bin chiptune-linux -o ChipTune-x86_64.AppImage
+  tools/mkappimage packs the AppImage itself (no appimagetool or mksquashfs needed).
