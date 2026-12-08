@@ -15,8 +15,16 @@ RUN IT
   Brave or Vivaldi is installed, and in a tab of your normal browser otherwise (then closing that
   tab quits it).
 
+  MAC: unzip ChipTune-macos-universal.zip and drag ChipTune.app into Applications. It runs on
+  Apple Silicon and Intel Macs with macOS 11 or newer. The app is not signed by an Apple developer,
+  so the first time macOS refuses to open it: click Done, then open System Settings > Privacy &
+  Security, scroll down and click "Open Anyway" next to ChipTune. (If macOS says the app "is damaged",
+  run this once in Terminal instead: xattr -dr com.apple.quarantine /Applications/ChipTune.app)
+  It opens in its own window when Chrome, Edge, Brave, Chromium or Vivaldi is installed, and in a
+  Safari tab otherwise (then closing that tab quits it).
+
 WHERE YOUR FILES GO (created next to ChipTune.exe, or next to the AppImage on Linux;
-  if that folder is read-only, in Documents/ChipTune instead)
+  if that folder is read-only, and always on Mac, in Documents/ChipTune instead)
   Projects\          your songs (.chiptune; older .mmproj files open too). Ctrl+S saves here.
   Projects\backups\  the previous version of each song, kept every time you save
   Exports\           rendered .wav files (FILE > EXPORT WAV, or Ctrl+E)

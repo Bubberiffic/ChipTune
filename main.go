@@ -53,11 +53,12 @@ func shutdown() { quitOnce.Do(func() { close(quit) }) }
 
 func baseDir() string {
 	exe, err := os.Executable()
-	if err == nil {
-		if r, err2 := filepath.EvalSymlinks(exe); err2 == nil {
-			exe = r
-		}
-		dir := filepath.Dir(exe)
+	if r, err2 := filepath.EvalSymlinks(exe); err == nil && err2 == nil {
+		exe = r
+	}
+	dir := filepath.Dir(exe)
+	inMacApp := strings.HasSuffix(filepath.ToSlash(dir), ".app/Contents/MacOS") // keep songs out of the app bundle
+	if err == nil && !inMacApp {
 		test := filepath.Join(dir, ".mm_write_test")
 		if f, err := os.Create(test); err == nil {
 			f.Close()
