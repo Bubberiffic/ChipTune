@@ -132,4 +132,8 @@ SOURCE
     Windows:  GOOS=windows go build -trimpath -ldflags "-H windowsgui -s -w" -o ChipTune.exe .
     Linux:    CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags "-s -w" -o chiptune-linux .
               go run ./tools/mkappimage -bin chiptune-linux -o ChipTune-x86_64.AppImage
+    macOS:    CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -ldflags "-s -w" -o ct-mac-arm64 .
+              CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o ct-mac-amd64 .
+              go run ./tools/mkmacapp -out ChipTune-macos-universal.zip ct-mac-arm64 ct-mac-amd64
   tools/mkappimage packs the AppImage itself (no appimagetool or mksquashfs needed).
+  tools/mkmacapp joins both Mac builds into one universal ChipTune.app (no Mac needed).
