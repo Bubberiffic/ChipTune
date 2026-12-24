@@ -1,0 +1,4 @@
+f846a7c3a20f4adcb5217a78a42c524435b3ced063149719ce62b032c1c01c54  ChipTune-v1.1.0-macos-universal.zip
+b83e311731a290982374d62e74808dcfb6d6f83c5cb8374798250759d1987a76  ChipTune-v1.1.0-source.zip
+ea6acead8b2a936499f6933fbadc78f94aae8a69a8f98483ee505d21da482a36  ChipTune-v1.1.0-windows-x64.zip
+3a7f9ca6511977d1ae8361d8ed7cc0277bb458ed83b97c4ea8847b036b8aff6e  ChipTune-v1.1.0-linux-x86_64.AppImage
