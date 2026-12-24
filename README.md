@@ -45,6 +45,8 @@ Arrange your patterns into a full song, then export it as a WAV file.
 - **Chip drums:** NES-style noise, pitch-swept kicks and toms
 - **Preset packs:** the slow, echoey *Throne Room* set and the driven, dramatic *Battle King* set
 - **Your own audio:** import WAV / MP3 / OGG / FLAC samples (with pitch detection), and **.sf2 / .dls soundfonts**
+- **Folders:** soundfonts in your `Soundfonts` folder show up when you add an instrument, and you can group any
+  sounds into folders of your own
 - **Effects:** drive, bitcrusher, echo, tremolo, filters and a reverb hall
 - **Tracker import:** open `.mod`, `.xm`, `.it` and FamiTracker `.ftm` songs as projects
 
@@ -75,12 +77,12 @@ GOOS=windows go build -trimpath -ldflags "-H windowsgui -s -w" -o ChipTune.exe .
 
 # Linux (AppImage)
 CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags "-s -w" -o chiptune-linux .
-go run ./tools/mkappimage -bin chiptune-linux -o ChipTune-x86_64.AppImage
+go run ./tools/mkappimage -version 1.1.0 -bin chiptune-linux -o ChipTune-x86_64.AppImage
 
 # macOS (universal .app)
 CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -ldflags "-s -w" -o ct-mac-arm64 .
 CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o ct-mac-amd64 .
-go run ./tools/mkmacapp -version 1.0.0 -out ChipTune-macos-universal.zip ct-mac-arm64 ct-mac-amd64
+go run ./tools/mkmacapp -version 1.1.0 -out ChipTune-macos-universal.zip ct-mac-arm64 ct-mac-amd64
 ```
 
 All three can be built from any of the three systems.

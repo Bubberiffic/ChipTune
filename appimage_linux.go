@@ -9,22 +9,20 @@ package main
 // the AppImage starts directly, without FUSE. The image holds what desktop-integration tools read
 // (ChipTune.desktop, the icon, AppRun), and the usual runtime options are supported:
 //
-//	--appimage-extract [pattern]   write the AppDir to ./squashfs-root (mkappimage builds the image from this)
+//	--appimage-extract [pattern]   write the AppDir to ./squashfs-root (the same files mkappimage packs)
 //	--appimage-offset              print where the squashfs image starts
 //	--appimage-version, --appimage-help
 
 import (
-	"bytes"
 	"encoding/binary"
 	"fmt"
-	"image"
-	"image/color"
-	"image/png"
 	"io"
 	"os"
 	"path"
 	"path/filepath"
 	"strings"
+
+	"chiptune/internal/appdir"
 )
 
 func init() {
@@ -32,20 +30,6 @@ func init() {
 		os.Exit(appImageCommand(os.Args[1], os.Args[2:]))
 	}
 }
-
-const desktopEntry = `[Desktop Entry]
-Type=Application
-Name=ChipTune
-GenericName=Music Maker
-Comment=An open-source 8-bit music maker
-Exec=chiptune
-Icon=chiptune
-Terminal=false
-Categories=AudioVideo;Audio;
-Keywords=music;chiptune;8-bit;synth;soundfont;piano roll;
-StartupNotify=false
-X-AppImage-Version=%s
-`
 
 func appImageCommand(cmd string, args []string) int {
 	switch cmd {
@@ -116,16 +100,8 @@ func elfSize(file string) (int64, error) {
 	return int64(end), nil
 }
 
-// appDirFiles lists the AppDir: the program itself (the ELF part of this file, without the AppImage
-// marker), the desktop entry and icon at the top level and in the usual usr/share places, and AppRun.
-type appDirFile struct {
-	name string
-	data []byte
-	link string // symlink target, if this is a symlink
-	mode os.FileMode
-}
-
-func appDirFiles() ([]appDirFile, error) {
+// appDirFiles lists the AppDir for this program: the ELF part of this file, without the AppImage marker.
+func appDirFiles() ([]appdir.File, error) {
 	exe, err := os.Executable()
 	if err != nil {
 		return nil, err
@@ -144,17 +120,7 @@ func appDirFiles() ([]appDirFile, error) {
 		return nil, err
 	}
 	copy(prog[8:11], []byte{0, 0, 0}) // drop the "AI\x02" AppImage marker: the copy inside is a plain program
-	icon := appIcon(256)
-	desktop := []byte(fmt.Sprintf(desktopEntry, version))
-	return []appDirFile{
-		{name: "AppRun", link: "usr/bin/chiptune"},
-		{name: "chiptune.desktop", data: desktop, mode: 0o644},
-		{name: "chiptune.png", data: icon, mode: 0o644},
-		{name: ".DirIcon", link: "chiptune.png"},
-		{name: "usr/bin/chiptune", data: prog, mode: 0o755},
-		{name: "usr/share/applications/chiptune.desktop", data: desktop, mode: 0o644},
-		{name: "usr/share/icons/hicolor/256x256/apps/chiptune.png", data: icon, mode: 0o644},
-	}, nil
+	return appdir.Files(prog, version), nil
 }
 
 func extractAppDir(dest, pattern string) error {
@@ -164,21 +130,21 @@ func extractAppDir(dest, pattern string) error {
 	}
 	for _, af := range files {
 		if pattern != "" {
-			if ok, _ := path.Match(pattern, af.name); !ok && !strings.HasPrefix(af.name, strings.TrimSuffix(pattern, "*")) {
+			if ok, _ := path.Match(pattern, af.Name); !ok && !strings.HasPrefix(af.Name, strings.TrimSuffix(pattern, "*")) {
 				continue
 			}
 		}
-		p := filepath.Join(dest, filepath.FromSlash(af.name))
+		p := filepath.Join(dest, filepath.FromSlash(af.Name))
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 			return err
 		}
 		os.Remove(p)
-		if af.link != "" {
-			err = os.Symlink(af.link, p)
+		if af.Link != "" {
+			err = os.Symlink(af.Link, p)
 		} else {
-			err = os.WriteFile(p, af.data, af.mode)
+			err = os.WriteFile(p, af.Data, af.Mode)
 			if err == nil {
-				err = os.Chmod(p, af.mode)
+				err = os.Chmod(p, af.Mode)
 			}
 		}
 		if err != nil {
@@ -187,33 +153,4 @@ func extractAppDir(dest, pattern string) error {
 		fmt.Println(filepath.ToSlash(p))
 	}
 	return nil
-}
-
-// appIcon draws the ChipTune pixel music note (the same 8x8 design as the window's favicon) as a PNG.
-func appIcon(size int) []byte {
-	note := []string{
-		"........",
-		"....###.",
-		"....#.#.",
-		"....#...",
-		"....#...",
-		"..###...",
-		"..###...",
-		"........",
-	}
-	bg, fg := color.RGBA{0, 0, 0, 255}, color.RGBA{0xff, 0xde, 0x00, 255}
-	img := image.NewRGBA(image.Rect(0, 0, size, size))
-	cell := size / 8
-	for y := 0; y < size; y++ {
-		for x := 0; x < size; x++ {
-			c := bg
-			if cy, cx := y/cell, x/cell; cy < 8 && cx < 8 && note[cy][cx] == '#' {
-				c = fg
-			}
-			img.SetRGBA(x, y, c)
-		}
-	}
-	var b bytes.Buffer
-	png.Encode(&b, img)
-	return b.Bytes()
 }

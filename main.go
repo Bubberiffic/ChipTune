@@ -26,7 +26,7 @@ import (
 //go:embed web
 var webFS embed.FS
 
-const version = "1.0.0"
+const version = "1.1.0"
 const preferredPort = 47822
 const ext = ".chiptune"
 const legacyExt = ".mmproj"
@@ -361,7 +361,7 @@ func handleSettings(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Write(b)
 	case http.MethodPost:
-		b, err := io.ReadAll(io.LimitReader(r.Body, 64<<10))
+		b, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
 		if err != nil || !json.Valid(b) {
 			http.Error(w, "invalid settings", 400)
 			return

@@ -2,11 +2,11 @@
 // standard library (no appimagetool, mksquashfs or FUSE needed):
 //
 //	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o chiptune-linux .
-//	go run ./tools/mkappimage -bin chiptune-linux -o ChipTune-x86_64.AppImage
+//	go run ./tools/mkappimage -version 1.1.0 -bin chiptune-linux -o ChipTune-x86_64.AppImage
 //
 // The AppImage is the program itself (it is its own AppImage runtime, see appimage_linux.go) with the
 // "AI\x02" AppImage marker at byte 8 and a gzip-compressed SquashFS 4.0 image appended. The image holds
-// the AppDir that `chiptune-linux --appimage-extract` writes. The output is byte-for-byte reproducible.
+// the AppDir from internal/appdir (what `--appimage-extract` writes). It runs on any OS, and the output is byte-for-byte reproducible.
 package main
 
 import (
@@ -16,47 +16,30 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"os/exec"
-	"path/filepath"
 	"sort"
 	"strings"
+
+	"chiptune/internal/appdir"
 )
 
 func main() {
 	bin := flag.String("bin", "chiptune-linux", "Linux build of ChipTune (static, amd64)")
 	out := flag.String("o", "ChipTune-x86_64.AppImage", "AppImage to write")
+	version := flag.String("version", "", "version for the desktop entry, the same as in main.go (required)")
 	mtime := flag.Uint("mtime", 1735689600, "timestamp stored for every file (fixed so builds are reproducible)")
 	flag.Parse()
-	if err := build(*bin, *out, uint32(*mtime)); err != nil {
+	if *version == "" {
+		fmt.Fprintln(os.Stderr, "mkappimage: -version is required")
+		os.Exit(2)
+	}
+	if err := build(*bin, *out, *version, uint32(*mtime)); err != nil {
 		fmt.Fprintln(os.Stderr, "mkappimage:", err)
 		os.Exit(1)
 	}
 }
 
-func build(bin, out string, mtime uint32) error {
-	binAbs, err := filepath.Abs(bin)
-	if err != nil {
-		return err
-	}
-	tmp, err := os.MkdirTemp("", "mkappimage")
-	if err != nil {
-		return err
-	}
-	defer os.RemoveAll(tmp)
-	cmd := exec.Command(binAbs, "--appimage-extract")
-	cmd.Dir, cmd.Stderr = tmp, os.Stderr
-	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("%s --appimage-extract: %w", bin, err)
-	}
-	root, err := readTree(filepath.Join(tmp, "squashfs-root"), "")
-	if err != nil {
-		return err
-	}
-	img, err := squash(root, mtime)
-	if err != nil {
-		return err
-	}
-	runtime, err := os.ReadFile(binAbs)
+func build(bin, out, version string, mtime uint32) error {
+	runtime, err := os.ReadFile(bin)
 	if err != nil {
 		return err
 	}
@@ -69,6 +52,10 @@ func build(bin, out string, mtime uint32) error {
 	}
 	if !bytes.Equal(runtime[8:11], []byte{0, 0, 0}) {
 		return fmt.Errorf("%s already carries an AppImage marker; pass the plain Linux build", bin)
+	}
+	img, err := squash(buildTree(appdir.Files(bytes.Clone(runtime), version)), mtime)
+	if err != nil {
+		return err
 	}
 	copy(runtime[8:11], "AI\x02") // AppImage type 2 marker (ELF e_ident padding bytes)
 	f, err := os.OpenFile(out, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o755)
@@ -124,37 +111,35 @@ type node struct {
 	ref    uint64 // inode reference: metadata block start << 16 | offset in block
 }
 
-func readTree(p, name string) (*node, error) {
-	st, err := os.Lstat(p)
-	if err != nil {
-		return nil, err
-	}
-	n := &node{name: name, perm: uint16(st.Mode().Perm())}
-	switch {
-	case st.Mode()&os.ModeSymlink != 0:
-		n.link, err = os.Readlink(p)
-		n.perm = 0o777
-	case st.IsDir():
-		n.dir = true
-		var ents []os.DirEntry
-		if ents, err = os.ReadDir(p); err != nil {
-			return nil, err
+// buildTree arranges the AppDir files into directories, each sorted by name as SquashFS needs.
+func buildTree(files []appdir.File) *node {
+	root := &node{dir: true, perm: 0o755}
+	for _, f := range files {
+		at, parts := root, strings.Split(f.Name, "/")
+		for _, name := range parts[:len(parts)-1] {
+			at = at.child(name)
+			at.dir, at.perm = true, 0o755
 		}
-		for _, e := range ents {
-			c, err := readTree(filepath.Join(p, e.Name()), e.Name())
-			if err != nil {
-				return nil, err
-			}
-			c.parent = n
-			n.children = append(n.children, c)
+		n := at.child(parts[len(parts)-1])
+		n.data, n.link, n.perm = f.Data, f.Link, uint16(f.Mode.Perm())
+		if f.Link != "" {
+			n.perm = 0o777
 		}
-		sort.Slice(n.children, func(i, j int) bool { return n.children[i].name < n.children[j].name })
-	case st.Mode().IsRegular():
-		n.data, err = os.ReadFile(p)
-	default:
-		err = fmt.Errorf("%s: unsupported file type", p)
 	}
-	return n, err
+	return root
+}
+
+// child finds or adds an entry of a directory.
+func (n *node) child(name string) *node {
+	i := sort.Search(len(n.children), func(i int) bool { return n.children[i].name >= name })
+	if i < len(n.children) && n.children[i].name == name {
+		return n.children[i]
+	}
+	c := &node{name: name, parent: n}
+	n.children = append(n.children, nil)
+	copy(n.children[i+1:], n.children[i:])
+	n.children[i] = c
+	return c
 }
 
 // ---------------------------------------------------------------- SquashFS 4.0 writer

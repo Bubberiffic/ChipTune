@@ -418,9 +418,9 @@ function renderInst() {
 
   // preset + channel actions
   const presetSel = el('select', { title: 'Load a preset (replaces this sound)' });
-  for (const cat of PRESET_CATEGORIES) {
-    const og = el('optgroup', { label: cat });
-    for (const p of PRESETS.filter(x => x.cat === cat)) og.append(el('option', { value: p.name }, p.name));
+  for (const [folder, presets] of presetGroups()) {
+    const og = el('optgroup', { label: folder });
+    for (const p of presets) og.append(el('option', { value: p.name }, p.name));
     presetSel.append(og);
   }
   if (!PRESETS.find(p => p.name === inst.preset)) presetSel.prepend(el('option', { value: '' }, '(custom)'));
@@ -706,6 +706,13 @@ function auditionPreset(font, p) {
   const n = p.bank === 128 ? [36, 38, 42] : [60, 64, 67];
   n.forEach((k, i) => setTimeout(() => previewInst(inst, k), i * (p.bank === 128 ? 180 : 0)));
 }
+function addFontChannel(font, p) {
+  snapshot();
+  const ch = addChannel(app.project, 'Square 50%', p.name.slice(0, 40));
+  ch.inst = soundfontInst(font.name, p.bank, p.program);
+  ch.stepPitch = sfStep(p); ch.color = app.project.channels.length % 8;
+  app.sel = ch.id; changed('channels'); showTab('piano');
+}
 function presetPicker(font, { target } = {}) {
   let chosen = target ? findPreset(font, target.inst.sfBank | 0, target.inst.sfProgram | 0) : null;
   const search = el('input', { type: 'text', placeholder: 'Search presets (name, bank or program)...', style: 'width:100%;margin-bottom:8px' });
@@ -727,8 +734,8 @@ function presetPicker(font, { target } = {}) {
   search.addEventListener('keydown', e => { if (e.key === 'Enter') { const first = list.querySelector('.li:not(.lbl)'); if (first) first.click(); } });
   const use = () => {
     if (!chosen) { status('Click a preset first.'); return; }
-    snapshot();
     if (target) {
+      snapshot();
       const old = findPreset(font, target.inst.sfBank | 0, target.inst.sfProgram | 0);
       if (target.inst.wave !== 'soundfont' || (old && target.name === old.name) || PRESETS.some(p => p.name === target.name)) target.name = chosen.name;
       Object.assign(target.inst, { wave: 'soundfont', sfFile: font.name, sfBank: chosen.bank, sfProgram: chosen.program, preset: '' });
@@ -736,10 +743,7 @@ function presetPicker(font, { target } = {}) {
       closeModal(); changed('channels');
       status(`Now playing ${chosen.name} from ${font.name}.`);
     } else {
-      const ch = addChannel(app.project, 'Square 50%', chosen.name.slice(0, 40));
-      ch.inst = soundfontInst(font.name, chosen.bank, chosen.program);
-      ch.stepPitch = sfStep(chosen); ch.color = app.project.channels.length % 8;
-      app.sel = ch.id; changed('channels'); showTab('piano');
+      addFontChannel(font, chosen);
       status(`Added ${chosen.name}. Pick another preset to add more channels, or press DONE.`);
     }
   };
@@ -828,36 +832,209 @@ function deleteChannel(ch) {
   changed('channels'); updateRemoveButtons();
   status(`Removed channel "${ch.name}". Press Ctrl+Z to bring it back.`);
 }
+// ===================== instrument folders + add-channel browser =====================
+// Your own folders live in the preferences as [{ name, items }]. An item is { p: preset name } for a built-in
+// sound, or { f: soundfont file, b: bank, g: program, n: name } for a soundfont preset. An instrument sits in one
+// place at a time: moving it into a folder takes it out of its original one, and removing the folder puts it back.
+function instFolders() {
+  const ok = Array.isArray(app.prefs.instFolders) ? app.prefs.instFolders.filter(f => f && typeof f.name === 'string' && Array.isArray(f.items)) : [];
+  app.prefs.instFolders = ok;
+  return ok;
+}
+const itemKey = it => it.p ? 'p/' + it.p : `s/${it.b}/${it.g}/${it.f}`;
+const folderOf = it => instFolders().find(f => f.items.some(x => itemKey(x) === itemKey(it))) || null;
+function moveToFolder(it, folder) {
+  const key = itemKey(it);
+  for (const f of instFolders()) f.items = f.items.filter(x => itemKey(x) !== key);
+  if (folder) folder.items.push(it);
+  savePrefs();
+  renderInst(); // its preset menu is grouped by the same folders
+}
+// Built-in presets as [folder name, presets]: your folders first, then the original categories.
+function presetGroups() {
+  const groups = instFolders().map(f => [f.name, f.items.filter(it => it.p).map(it => presetInfo(it.p)).filter(Boolean)]);
+  for (const cat of PRESET_CATEGORIES) groups.push([cat, PRESETS.filter(p => p.cat === cat && !folderOf({ p: p.name }))]);
+  return groups.filter(g => g[1].length);
+}
+
+const openFolders = new Set(); // folders left open, until ChipTune closes
 function openPresetBrowser() {
-  let chosen = null;
-  const cols = el('div', { class: 'presetcols' });
-  for (const cat of PRESET_CATEGORIES) {
-    const col = el('div', {}, el('div', { class: 'cat' }, cat.toUpperCase()));
-    for (const p of PRESETS.filter(x => x.cat === cat)) {
-      const item = el('div', { class: 'pi' }, p.name.toUpperCase());
-      item.addEventListener('click', () => {
-        cols.querySelectorAll('.pi').forEach(x => x.classList.remove('sel'));
-        item.classList.add('sel'); chosen = p.name;
-        previewInst(makeInst(p.name), p.stepPitch ?? 60);
-      });
-      item.addEventListener('dblclick', () => { chosen = p.name; add(); });
-      col.append(item);
-    }
-    cols.append(col);
-  }
-  const add = () => {
-    if (!chosen) return;
-    snapshot();
-    const ch = addChannel(app.project, chosen);
-    app.sel = ch.id; closeModal(); changed('channels');
-    status(`Added ${chosen}.`);
+  let chosen = null, fonts = null, closed = false, adding = false;
+  const fontErrors = new Map();
+  const search = el('input', { type: 'text', placeholder: 'Search instruments...', style: 'width:100%;margin-bottom:8px' });
+  const list = el('div', { class: 'list folders' });
+  const moveSel = el('select', { title: 'Put the selected instrument in a folder (you can also drag it onto one)' });
+  const isChosen = it => chosen && itemKey(chosen) === itemKey(it);
+  const nameOf = it => it.p || it.n;
+
+  const fetchFont = async name => {
+    fontErrors.delete(name);
+    try { await loadFont(name); } catch (e) { fontErrors.set(name, e.message); }
+    if (!closed) render();
   };
-  showModal(el('div', {}, el('h2', {}, 'ADD A CHANNEL'),
-    el('p', { class: 'lbl' }, 'Click a preset to hear it. Double-click (or ADD) to add it.'), cols,
+  const audition = async it => {
+    if (it.p) { previewInst(makeInst(it.p), presetInfo(it.p)?.stepPitch ?? 60); return; }
+    resumeAudio();
+    try {
+      const font = await loadFont(it.f), p = findPreset(font, it.b, it.g);
+      if (p && !closed && isChosen(it)) auditionPreset(font, p);
+    } catch (e) { status(`Could not load ${it.f}: ${e.message}`); }
+  };
+  const pick = (it, row) => {
+    chosen = it;
+    list.querySelectorAll('.li.sel').forEach(x => x.classList.remove('sel'));
+    row.classList.add('sel');
+    fillMove();
+  };
+  const itemRow = (it, meta) => {
+    const row = el('div', { class: 'li pi' + (isChosen(it) ? ' sel' : ''), draggable: 'true' },
+      el('span', {}, nameOf(it).toUpperCase()), el('span', { class: 'meta' }, meta || ''));
+    row.addEventListener('click', () => { pick(it, row); audition(it); });
+    row.addEventListener('dblclick', () => { pick(it, row); add(); });
+    row.addEventListener('dragstart', e => { pick(it, row); e.dataTransfer.setData('text/plain', nameOf(it)); e.dataTransfer.effectAllowed = 'move'; });
+    return row;
+  };
+  const move = (it, folder) => {
+    moveToFolder(it, folder);
+    if (folder) openFolders.add('u/' + folder.name);
+    status(folder ? `Moved ${nameOf(it)} to ${folder.name}.` : `Moved ${nameOf(it)} back to its original folder.`);
+    render();
+  };
+  // One folder: a header that opens and closes it, then its rows. `user` is set for your own folders.
+  const folderRows = (key, name, count, rows, { user, onOpen, searching } = {}) => {
+    const open = searching || openFolders.has(key);
+    const head = el('div', { class: 'li folder' + (open ? ' open' : ''), 'data-folder': key },
+      el('span', { class: 'fname' }, el('i', { class: 'ficon' }), name.toUpperCase()),
+      user ? el('span', { class: 'fbtns' },
+        el('button', { title: 'Rename this folder', onclick: e => { e.stopPropagation(); editFolder(user); } }, 'RENAME'),
+        el('button', { title: 'Remove this folder. Its instruments go back to their original folders.', onclick: e => { e.stopPropagation(); removeFolder(user); } }, 'REMOVE')) : null,
+      el('span', { class: 'meta' }, count));
+    head.addEventListener('click', () => {
+      if (searching) return;
+      if (open) openFolders.delete(key); else { openFolders.add(key); if (onOpen) onOpen(); }
+      render();
+    });
+    if (user) {
+      head.addEventListener('dragover', e => { if (chosen && !e.dataTransfer.types.includes('Files')) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; head.classList.add('drop'); } });
+      head.addEventListener('dragleave', () => head.classList.remove('drop'));
+      head.addEventListener('drop', e => { if (chosen && !e.dataTransfer.files.length) { e.preventDefault(); move(chosen, user); } });
+    }
+    list.append(head);
+    if (open) list.append(...rows());
+  };
+  const note = text => el('div', { class: 'li lbl note' }, text);
+
+  const render = () => {
+    const top = list.scrollTop, q = search.value.trim().toLowerCase(), searching = !!q;
+    const hit = (...words) => !q || words.some(w => String(w).toLowerCase().includes(q));
+    list.innerHTML = '';
+    for (const f of instFolders()) {
+      const items = f.items.filter(it => (it.p ? presetInfo(it.p) : true) && hit(nameOf(it), f.name));
+      if (searching && !items.length) continue;
+      folderRows('u/' + f.name, f.name, items.length, () => items.length
+        ? items.map(it => itemRow(it, it.p ? presetInfo(it.p).cat : it.f + (fonts && !fonts.some(x => x.name === it.f) ? ' (missing)' : '')))
+        : [note('Empty. Drag instruments here, or select one and use MOVE TO.')], { user: f, searching });
+    }
+    for (const cat of PRESET_CATEGORIES) {
+      const items = PRESETS.filter(p => p.cat === cat && hit(p.name, cat)).map(p => ({ p: p.name })).filter(it => !folderOf(it));
+      if (!items.length) continue;
+      folderRows('c/' + cat, cat, items.length, () => items.map(it => itemRow(it)), { searching });
+    }
+    let unread = 0;
+    for (const file of fonts || []) {
+      const font = getFont(file.name), key = 'f/' + file.name, err = fontErrors.get(file.name);
+      const title = file.name.replace(/\.[^.]+$/, '');
+      const all = font ? font.presets.map(p => ({ f: file.name, b: p.bank, g: p.program, n: p.name })).filter(it => !folderOf(it)) : [];
+      const items = all.filter(it => hit(it.n, file.name));
+      if (searching && !font && !err) unread++;
+      if (searching && !items.length) continue;
+      const count = font ? items.length : (file.size / 1048576).toFixed(1) + ' MB';
+      folderRows(key, title, 'SOUNDFONT  ·  ' + count, () => {
+        if (err) return [note('Could not read this file: ' + err)];
+        if (!font) return [note('Loading...')];
+        if (!items.length) return [note(font.presets.length ? 'All of its presets are in your folders.' : 'This file has no playable presets.')];
+        return items.map(it => itemRow(it, (it.b === 128 ? 'DRUM KIT' : 'BANK ' + it.b) + '  ·  PROGRAM ' + it.g));
+      }, { onOpen: () => { if (!font) fetchFont(file.name); }, searching });
+    }
+    if (searching) {
+      if (!list.children.length) list.append(note('No instruments match.'));
+      if (unread) list.append(note(`${unread} soundfont${unread > 1 ? 's are' : ' is'} not searched yet. Open ${unread > 1 ? 'their folders' : 'its folder'} once to include ${unread > 1 ? 'them' : 'it'}.`));
+    } else if (fonts && !fonts.length) list.append(note('Soundfonts you put in the Soundfonts folder (.sf2, .dls) appear here as folders.'));
+    list.scrollTop = top;
+    fillMove();
+  };
+  const fillMove = () => {
+    const cur = chosen && folderOf(chosen);
+    moveSel.innerHTML = '';
+    moveSel.append(el('option', { value: '' }, 'MOVE TO...'));
+    instFolders().forEach((f, i) => { if (f !== cur) moveSel.append(el('option', { value: i }, f.name)); });
+    if (cur) moveSel.append(el('option', { value: 'home' }, '(original folder)'));
+    moveSel.append(el('option', { value: 'new' }, '+ New folder...'));
+    moveSel.disabled = !chosen;
+  };
+  moveSel.addEventListener('change', () => {
+    const v = moveSel.value;
+    if (!chosen || !v) return;
+    if (v === 'new') editFolder(null, chosen);
+    else move(chosen, v === 'home' ? null : instFolders()[+v]);
+  });
+  // Make a folder (optionally with a first instrument in it) or rename one, then come back to this list.
+  const editFolder = async (folder, firstItem) => {
+    const n = (await askText(folder ? 'RENAME FOLDER' : 'NEW FOLDER', folder ? folder.name : 'My Folder'))?.trim().slice(0, 40);
+    if (n && n !== folder?.name) {
+      if (instFolders().some(f => f !== folder && f.name.toLowerCase() === n.toLowerCase())) status(`You already have a folder called "${n}".`);
+      else {
+        if (folder) { if (openFolders.delete('u/' + folder.name)) openFolders.add('u/' + n); folder.name = n; }
+        else { folder = { name: n, items: [] }; instFolders().push(folder); openFolders.add('u/' + n); }
+        if (firstItem) moveToFolder(firstItem, folder); else { savePrefs(); renderInst(); }
+        status(`Folder "${n}" saved.`);
+      }
+    }
+    openPresetBrowser();
+  };
+  const removeFolder = folder => {
+    app.prefs.instFolders = instFolders().filter(f => f !== folder);
+    openFolders.delete('u/' + folder.name);
+    savePrefs(); renderInst(); render();
+    status(`Removed folder "${folder.name}". Its instruments are back in their original folders.`);
+  };
+  const add = async () => {
+    if (!chosen) { status('Click an instrument first.'); return; }
+    if (adding) return;
+    const it = chosen;
+    if (it.p) {
+      snapshot();
+      const ch = addChannel(app.project, it.p);
+      app.sel = ch.id; closeModal(); changed('channels');
+      status(`Added ${it.p}.`);
+      return;
+    }
+    adding = true;
+    try {
+      const font = await loadFont(it.f), p = findPreset(font, it.b, it.g);
+      if (closed) return;
+      if (!p) { status(`${it.n} is not in ${it.f} any more.`); return; }
+      closeModal(); addFontChannel(font, p);
+      status(`Added ${p.name} from ${font.name}.`);
+    } catch (e) { status(`Could not load ${it.f}: ${e.message}`); } finally { adding = false; }
+  };
+
+  search.addEventListener('input', render);
+  search.addEventListener('keydown', e => { if (e.key === 'Enter') { const first = list.querySelector('.pi'); if (first) first.click(); } });
+  showModal(el('div', { style: 'width:min(760px, calc(100vw - 120px))' }, el('h2', {}, 'ADD A CHANNEL'),
+    el('p', { class: 'lbl' }, 'Click a folder to open it and an instrument to hear it. Double-click (or ADD) to add it.'), search, list,
     el('div', { class: 'btns' },
-      el('button', { onclick: () => { closeModal(); pickAudio(f => importAudio(f, null)); }, title: 'Turn an audio file or a SoundFont (SF2/DLS) into instruments' }, 'IMPORT AUDIO / SOUNDFONT...'),
+      el('button', { onclick: () => { closeModal(); pickAudio(f => importAudio(f, null)); }, title: 'Turn an audio file or a SoundFont (SF2/DLS) into instruments' }, 'IMPORT...'),
+      el('button', { onclick: () => editFolder(null), title: 'Make a folder for your favourite instruments' }, '+ NEW FOLDER'), moveSel,
       el('span', { style: 'flex:1' }),
-      el('button', { onclick: closeModal }, 'CANCEL'), el('button', { onclick: add }, 'ADD'))));
+      el('button', { onclick: closeModal }, 'CANCEL'), el('button', { onclick: add }, 'ADD'))),
+  () => { closed = true; });
+  render();
+  api.soundfonts().then(l => {
+    if (closed) return;
+    fonts = l; render();
+    for (const f of l) if (openFolders.has('f/' + f.name) && !getFont(f.name)) fetchFont(f.name);
+  }).catch(e => status('Could not read the Soundfonts folder: ' + e.message));
 }
 
 // ===================== pattern ops =====================

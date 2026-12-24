@@ -73,6 +73,7 @@ await page.screenshot({ path: out + '/06-lonely.png' });
 await page.click('#addCh');
 await page.waitForTimeout(200);
 await page.screenshot({ path: out + '/07-presets.png' });
+await page.locator('.folder', { hasText: 'BATTLE KING' }).click();
 await page.getByText('CRUNCH GUITAR', { exact: true }).dblclick();
 await page.waitForTimeout(300);
 await page.evaluate(() => mmApp.showTab('piano'));

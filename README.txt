@@ -29,9 +29,9 @@ WHERE YOUR FILES GO (created next to ChipTune.exe, or next to the AppImage on Li
   Projects\backups\  the previous version of each song, kept every time you save
   Exports\           rendered .wav files (FILE > EXPORT WAV, or Ctrl+E)
   Samples\           audio files you import to play as instruments
-  Soundfonts\        .sf2 / .dls soundfonts you import
+  Soundfonts\        .sf2 / .dls soundfonts you import, or copy in yourself
   Unsaved work is also autosaved every 90 seconds as Projects\_autosave.chiptune.
-  settings.json      your preferences (for example, the chosen skin)
+  settings.json      your preferences (the chosen skin and your instrument folders)
 
 HOW IT WORKS (like FL Studio, but simpler)
   CHANNEL RACK   One row per instrument. Click or drag the 16 step buttons to program drums.
@@ -78,9 +78,18 @@ SOUNDS
   EFFECTS        drive/distortion, bitcrusher (bits + sample-rate crush), echo (with tempo sync), tremolo,
                  a reverb send into a stone "throne room" hall (ROOM sets its size), and filters with envelopes.
 
+INSTRUMENT FOLDERS  (+ ADD in the channel rack)
+  The instrument list is sorted into folders: one for each group above, and one for each soundfont in your
+  Soundfonts folder. Click a folder to open it, click an instrument to hear it, and double-click it (or press
+  ADD) to add it. The search box looks through everything; a soundfont is included once its folder was opened.
+  + NEW FOLDER makes a folder of your own. Drag instruments onto it, or select one and use MOVE TO. Your
+  folders can mix built-in sounds and soundfont presets, are remembered for every song, and also group the
+  PRESET menu in the instrument panel (built-in sounds only). REMOVE deletes only the folder: its instruments
+  go back to where they came from.
+
 SAMPLES (YOUR OWN AUDIO)
   Drag audio files (WAV, MP3, OGG, FLAC, M4A) onto the window, or use FILE > IMPORT AUDIO AS INSTRUMENT,
-  or + ADD > IMPORT AUDIO. Each file is copied into the Samples folder and becomes a new channel that
+  or + ADD > IMPORT. Each file is copied into the Samples folder and becomes a new channel that
   plays the sound at whatever note you give it. ChipTune detects the pitch and auto-tunes it to the scale.
   In the SAMPLER panel: pick any file in the Samples folder, drag the S / E markers to trim it, turn on
   LOOP (drag L to set where the loop restarts) for sounds that should hold, REVERSE, set the ROOT NOTE,
@@ -90,7 +99,8 @@ SAMPLES (YOUR OWN AUDIO)
 SOUNDFONTS (.SF2 AND .DLS)
   Drag a .sf2 or .dls file onto the window (or FILE > IMPORT AUDIO / SOUNDFONT). It is copied into the
   Soundfonts folder and a preset list opens: click a preset to hear it, ADD AS CHANNEL (or double-click)
-  to add it. Add as many as you like, then DONE. In the instrument panel's SOUNDFONT section you can switch
+  to add it. Add as many as you like, then DONE. From then on it is a folder in the + ADD list; files you copy
+  into the Soundfonts folder yourself show up there too. In the instrument panel's SOUNDFONT section you can switch
   file or preset (the arrows step through presets). FONT ENVELOPE uses the soundfont's own attack/release;
   turn it off to shape notes with the ENVELOPE sliders. Filters, effects, TRANSPOSE/TUNE and the arpeggiator
   all work on soundfont channels. Drum kits (bank 128) put a different drum on each key.
@@ -131,9 +141,9 @@ SOURCE
   The source is Go + HTML/JS (ChipTune-source.zip, or the GitHub repo). To rebuild with Go:
     Windows:  GOOS=windows go build -trimpath -ldflags "-H windowsgui -s -w" -o ChipTune.exe .
     Linux:    CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags "-s -w" -o chiptune-linux .
-              go run ./tools/mkappimage -bin chiptune-linux -o ChipTune-x86_64.AppImage
+              go run ./tools/mkappimage -version 1.1.0 -bin chiptune-linux -o ChipTune-x86_64.AppImage
     macOS:    CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -ldflags "-s -w" -o ct-mac-arm64 .
               CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o ct-mac-amd64 .
-              go run ./tools/mkmacapp -out ChipTune-macos-universal.zip ct-mac-arm64 ct-mac-amd64
-  tools/mkappimage packs the AppImage itself (no appimagetool or mksquashfs needed).
+              go run ./tools/mkmacapp -version 1.1.0 -out ChipTune-macos-universal.zip ct-mac-arm64 ct-mac-amd64
+  tools/mkappimage packs the AppImage itself (no Linux, appimagetool or mksquashfs needed).
   tools/mkmacapp joins both Mac builds into one universal ChipTune.app (no Mac needed).

@@ -3,7 +3,7 @@
 //
 //	CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -ldflags "-s -w" -o ct-mac-arm64 .
 //	CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o ct-mac-amd64 .
-//	go run ./tools/mkmacapp -version 1.0.0 -out ChipTune-v1.0.0-macos-universal.zip ct-mac-arm64 ct-mac-amd64
+//	go run ./tools/mkmacapp -version 1.1.0 -out ChipTune-v1.1.0-macos-universal.zip ct-mac-arm64 ct-mac-amd64
 //
 // The zip stores Unix file modes, so the app's executable stays executable when macOS unzips it.
 // The app is not signed by a developer, so macOS asks once before opening it (see README.txt).
@@ -16,16 +16,15 @@ import (
 	"encoding/binary"
 	"flag"
 	"fmt"
-	"image"
-	"image/color"
-	"image/png"
 	"io/fs"
 	"os"
 	"time"
+
+	"chiptune/internal/appdir"
 )
 
 func main() {
-	version := flag.String("version", "1.0.0", "version shown in Finder's Get Info")
+	version := flag.String("version", "1.1.0", "version shown in Finder's Get Info")
 	out := flag.String("out", "ChipTune-macos-universal.zip", "zip to write")
 	flag.Parse()
 	if flag.NArg() == 0 {
@@ -119,7 +118,7 @@ func icns() []byte {
 		typ  string
 		size int
 	}{{"ic07", 128}, {"ic08", 256}, {"ic09", 512}, {"ic10", 1024}} {
-		p := appIcon(e.size)
+		p := appdir.Icon(e.size)
 		body.WriteString(e.typ)
 		binary.Write(&body, binary.BigEndian, uint32(8+len(p)))
 		body.Write(p)
@@ -128,36 +127,6 @@ func icns() []byte {
 	b.WriteString("icns")
 	binary.Write(&b, binary.BigEndian, uint32(8+body.Len()))
 	b.Write(body.Bytes())
-	return b.Bytes()
-}
-
-// appIcon draws the ChipTune pixel music note (the same 8x8 design as the window's favicon) as a PNG.
-// Keep in step with appIcon in appimage_linux.go.
-func appIcon(size int) []byte {
-	note := []string{
-		"........",
-		"....###.",
-		"....#.#.",
-		"....#...",
-		"....#...",
-		"..###...",
-		"..###...",
-		"........",
-	}
-	bg, fg := color.RGBA{0, 0, 0, 255}, color.RGBA{0xff, 0xde, 0x00, 255}
-	img := image.NewRGBA(image.Rect(0, 0, size, size))
-	cell := size / 8
-	for y := 0; y < size; y++ {
-		for x := 0; x < size; x++ {
-			c := bg
-			if cy, cx := y/cell, x/cell; cy < 8 && cx < 8 && note[cy][cx] == '#' {
-				c = fg
-			}
-			img.SetRGBA(x, y, c)
-		}
-	}
-	var b bytes.Buffer
-	png.Encode(&b, img)
 	return b.Bytes()
 }
 
